@@ -51,7 +51,7 @@ function Tutor() {
   // menganggap nilai balik effect sebagai cleanup lalu memanggilnya
   // ("destroy is not a function") sehingga seluruh halaman jadi kosong.
   useEffect(() => {
-    save('chats', chats.map((c) => ({ ...c, m: c.m.map(({ url, ...r }) => r) })))
+    save('chats', chats.map((c) => ({ ...c, m: (c.m || []).map(({ url, ...r }) => r) })))
   }, [chats])
   useEffect(() => {
     end.current?.scrollIntoView({ behavior: 'smooth' })
