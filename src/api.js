@@ -16,7 +16,27 @@ async function call(url, method, body) {
 }
 const post = (u, b) => call(u, 'POST', b)
 
-export const chat = async (messages) => (await (await post('/api/chat', { messages })).json()).reply
+export const chat = async (messages) => {
+  const j = await (await post('/api/chat', { messages })).json()
+  return { reply: j.reply || '', voice: !!j.voice }
+}
+
+// blob audio siap dipasang di <audio>, memakai cache yang sama dengan speak()
+export async function ttsBlob(text, slow = false) {
+  const t = hanOnly(text) || String(text || '').trim()
+  if (!t) return null
+  const key = t + '|' + (slow ? 'slow' : 'fast')
+  let blob = cache.get(key)
+  if (!blob) {
+    blob = await dbGet(key)
+    if (!blob) {
+      blob = await (await post('/api/tts', { text: t, speed: slow ? 0.72 : 0.95 })).blob()
+      if (blob && blob.size > 500) dbPut(key, blob).catch(() => {})
+    }
+    if (blob) cache.set(key, blob)
+  }
+  return blob
+}
 export const vision = async (image) => (await (await post('/api/vision', { image })).json()).reply
 export const stt = async (audio, mime) => (await (await post('/api/stt', { audio, mime })).json()).text
 export const aiCards = async (payload) => (await (await post('/api/cards', payload)).json()).cards

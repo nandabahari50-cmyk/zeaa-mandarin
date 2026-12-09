@@ -87,6 +87,13 @@ export default async function handler(req, res) {
     content: String(m.content || '').slice(0, 4000),
   }));
 
+  // Zeaa minta dikirimi suara? balas sekaligus dengan audio (dibuat ElevenLabs),
+  // bukan cuma teks lalu dia harus menekan tombol dengar sendiri
+  const terakhir = [...trimmed].reverse().find((m) => m.role === 'user');
+  const teks = (terakhir?.content || '').toLowerCase();
+  const mintaSuara = /(kirim|bikin|buat|kasih|rekam|bacain|ucapkan|dengerin|suara|voice|vn|audio|dengar)/.test(teks)
+    && /(suara|voice|vn|audio|dengar|bacain|ucapkan|rekam)/.test(teks);
+
   // memory: baca simpanan lintas device, lalu tempel sebagai konteks
   let mem = '';
   try {
@@ -107,9 +114,11 @@ export default async function handler(req, res) {
     const text = await r.text();
     if (!r.ok) return res.status(502).json({ error: 'provider error', status: r.status, detail: text.slice(0, 300) });
     const data = JSON.parse(text);
-    const reply = (data?.choices?.[0]?.message?.content || '').trim();
+    let reply = (data?.choices?.[0]?.message?.content || '').trim();
     if (!reply) return res.status(502).json({ error: 'balasan kosong', finish: data?.choices?.[0]?.finish_reason || null });
-    return res.status(200).json({ reply });
+    const marka = /\[\[VOICE\]\]/i.test(reply);
+    reply = reply.replace(/\[\[VOICE\]\]/gi, '').trim();
+    return res.status(200).json({ reply, voice: marka || mintaSuara });
   } catch (e) {
     return res.status(502).json({ error: 'chat gagal', detail: String(e).slice(0, 200) });
   }

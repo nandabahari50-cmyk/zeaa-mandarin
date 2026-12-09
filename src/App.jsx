@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { aiCards, chat, hariIni, planHarian, stt } from './api'
+import { aiCards, chat, hariIni, planHarian, stt, ttsBlob } from './api'
 import { b64, useMic } from './Rec'
 import { cards, milestones, notes, show, starters } from './data'
 import { addCards, allCards, bump, dueCards, grade, load, parse, save, streak, sync, touch } from './store'
@@ -73,7 +73,7 @@ function Tutor() {
   const end = useRef(null)
   const cur = chats.find((c) => c.id === id)
   const msgs = cur?.m ?? FRESH
-  useEffect(() => { save('chats', chats.map((c) => ({ ...c, m: (c.m || []).map(({ url, ...r }) => r) }))) }, [chats])
+  useEffect(() => { save('chats', chats.map((c) => ({ ...c, m: (c.m || []).map(({ url, audio, ...r }) => r) }))) }, [chats])
   useEffect(() => { end.current?.scrollIntoView({ behavior: 'smooth' }) }, [msgs, busy])
 
   const put = (m) => setChats((cs) =>
@@ -90,8 +90,16 @@ function Tutor() {
     put(next); setText(''); setBusy(true); touch()
     try {
       const history = next.filter((m) => !m.local && !m.err).map(({ role, content, vn }) => ({ role, content: vn ? '[VN] ' + content : content }))
-      const reply = String((await chat(history)) ?? '').trim()
-      put([...next, { role: 'assistant', content: reply || '不好意思，请再说一遍。(Bù hǎoyìsi, qǐng zài shuō yí biàn) = Maaf, tolong ulangi sekali lagi.' }])
+      const res = await chat(history)
+      const msg = { role: 'assistant', content: String(res.reply || '').trim() || '不好意思，请再说一遍。(Bù hǎoyìsi, qǐng zài shuō yí biàn) = maaf, tolong ulangi sekali lagi.' }
+      // Zeaa minta suara: Baobei kirim pesan suara sekalian, dibuat lewat ElevenLabs
+      if (res.voice && res.reply) {
+        try {
+          const blob = await ttsBlob(res.reply)
+          if (blob) msg.audio = URL.createObjectURL(blob)
+        } catch {}
+      }
+      put([...next, msg])
     } catch {
       put([...next, { role: 'assistant', err: true, content: 'Tidak tersambung ke server. Cek koneksi, lalu kirim ulang.' }])
     }
@@ -123,7 +131,7 @@ function Tutor() {
           return (
             <div key={i} className={'msg ' + m.role}>
               <p>{m.vn ? '🎤 ' : ''}{m.content}</p>
-              {m.url && <audio controls src={m.url} className="vn" />}
+              {(m.url || m.audio) && <audio controls preload="metadata" src={m.url || m.audio} className="vn" />}
               <div className="acts">
                 {m.role === 'assistant' && !m.err && /[\u4e00-\u9fff]/.test(m.content) && <><Speak text={m.content} /><Speak text={m.content} slow /></>}
                 {found.length > 0 && <button className="spk" disabled={busy} onClick={() => send('Ajari aku cara mengucapkan: ' + found.map((f) => f.zh).join(' ') + ' (per suku kata, nada, dan tips)')}>Ajari ucapan</button>}
