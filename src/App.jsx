@@ -270,7 +270,7 @@ function Tutor() {
         />
         <input ref={fotoRef} type="file" accept="image/*" multiple style={{ display: 'none' }}
           onChange={(e) => { tambahFoto(e.target.files); e.target.value = '' }} />
-        <button className="gbtn send" onClick={() => send(text)} disabled={busy || !text.trim()} aria-label="Kirim">{I.up}</button>
+        <button className="gbtn send" onClick={() => send(text)} disabled={busy || (!text.trim() && lampiran.length === 0)} aria-label="Kirim">{I.up}</button>
       </div>
     </section>
   )
@@ -447,15 +447,44 @@ const I = {
   info: ic(<><circle cx="12" cy="12" r="9" /><path d="M12 11v6M12 7.5v.01" /></>),
   up: ic(<path d="M12 19V5M6 11l6-6 6 6" />),
 }
-async function kecilkan(file, maks = 1100, kualitas = 0.8) {
-  // createImageBitmap paling toleran, termasuk foto HEIC dari iphone di Safari baru
+// baca 64 byte pertama, jangan percaya ekstensi (cara hermes): heic dari iphone sering dinamai .jpg
+async function jenisAsli(file) {
+  const b = new Uint8Array(await file.slice(0, 64).arrayBuffer())
+  const teks = (a, z) => String.fromCharCode(...b.slice(a, z))
+  if (b[0] === 0xff && b[1] === 0xd8) return 'jpeg'
+  if (b[0] === 0x89 && b[1] === 0x50) return 'png'
+  if (b[0] === 0x47 && b[1] === 0x49) return 'gif'
+  if (b[0] === 0x42 && b[1] === 0x4d) return 'bmp'
+  if (teks(8, 12) === 'WEBP') return 'webp'
+  if (teks(4, 8) === 'ftyp') {
+    const merek = [teks(8, 12)]
+    for (let i = 16; i + 4 <= b.length; i += 4) merek.push(teks(i, i + 4))
+    if (merek.some((m) => ['avif', 'avis', 'av01'].includes(m))) return 'avif'
+    if (merek.some((m) => ['heic', 'heix', 'heim', 'heis', 'hevc', 'hevx', 'mif1', 'msf1'].includes(m))) return 'heic'
+  }
+  return 'lain'
+}
+
+// heic dan avif tidak bisa digambar canvas di banyak browser, ubah dulu ke jpeg
+async function keJpeg(file) {
+  const jenis = await jenisAsli(file)
+  if (jenis !== 'heic' && jenis !== 'avif') return { file, jenis }
+  const mod = await import(/* @vite-ignore */ 'https://esm.sh/heic2any@0.0.4')
+  const heic2any = mod.default || mod
+  const keluaran = await heic2any({ blob: file, toType: 'image/jpeg', quality: 0.92 })
+  const blob = Array.isArray(keluaran) ? keluaran[0] : keluaran
+  return { file: new File([blob], 'foto.jpg', { type: 'image/jpeg' }), jenis: 'heic (dikonversi)' }
+}
+
+async function kecilkan(file, maks = 1568, kualitas = 0.85) {
+  // createImageBitmap paling toleran, termasuk foto besar dari galeri iphone
   let bmp = null
   try { bmp = await createImageBitmap(file) } catch { bmp = null }
   if (!bmp) {
     bmp = await new Promise((ok, no) => {
       const img = new Image()
       img.onload = () => ok(img)
-      img.onerror = () => no(new Error('format gambar tidak didukung browser'))
+      img.onerror = () => no(new Error('browser tidak bisa membaca format ini'))
       img.src = URL.createObjectURL(file)
     })
   }
@@ -470,20 +499,29 @@ async function kecilkan(file, maks = 1100, kualitas = 0.8) {
   return c.toDataURL('image/jpeg', kualitas).split(',')[1]
 }
 
-// coba beberapa ukuran: kalau jaringan atau server menolak yang besar, turunkan
+// tangga ukuran seperti hermes: turunkan sisi panjang dan kualitas sampai masuk anggaran
 async function bacaFoto(file) {
-  const tangga = [[1100, 0.8], [820, 0.7], [640, 0.6]]
+  let kerja = file
+  let jenis = 'lain'
+  try {
+    const r = await keJpeg(file)
+    kerja = r.file
+    jenis = r.jenis
+  } catch (e) {
+    return { teks: '', err: 'konversi heic gagal: ' + (e && e.message ? e.message : 'tidak diketahui') }
+  }
+  const tangga = [[1568, 0.85], [1280, 0.75], [1024, 0.65], [800, 0.55]]
   let err = null
   for (const [maks, q] of tangga) {
     try {
-      const b64 = await kecilkan(file, maks, q)
+      const b64 = await kecilkan(kerja, maks, q)
       const teks = String((await vision(b64)) || '').trim()
       if (teks) return { teks, ukuran: maks }
     } catch (e) {
       err = e && e.message ? e.message : String(e)
     }
   }
-  return { teks: '', err }
+  return { teks: '', err: (err || 'tidak ada teks') + ' [' + jenis + ']' }
 }
 
 const tabs = [['home', 'Beranda', I.home], ['tutor', 'Baobei', I.chat], ['cards', 'Kosakata', I.cards], ['quiz', 'Latih', I.quiz], ['prog', 'Progres', I.chart], ['show', 'Alat', I.tool]]
