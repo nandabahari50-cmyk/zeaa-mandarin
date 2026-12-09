@@ -139,8 +139,10 @@ export default async function handler(req, res) {
     let reply = (data?.choices?.[0]?.message?.content || '').trim();
     if (!reply) return res.status(502).json({ error: 'balasan kosong', finish: data?.choices?.[0]?.finish_reason || null });
     const marka = /\[\[VOICE\]\]/i.test(reply);
-    reply = reply.replace(/\[\[VOICE\]\]/gi, '').trim();
-    return res.status(200).json({ reply, voice: marka || mintaSuara, sumber: sumber.map(({ judul, url }) => ({ judul, url })) });
+    const sayMatch = /\[\[SAY:\s*([^\]]+?)\s*\]\]/i.exec(reply);
+    const say = sayMatch ? sayMatch[1].trim().slice(0, 200) : '';
+    reply = reply.replace(/\[\[SAY:[^\]]*\]\]/gi, '').replace(/\[\[VOICE\]\]/gi, '').trim();
+    return res.status(200).json({ reply, say, voice: marka || mintaSuara, sumber: sumber.map(({ judul, url }) => ({ judul, url })) });
   } catch (e) {
     return res.status(502).json({ error: 'chat gagal', detail: String(e).slice(0, 200) });
   }
