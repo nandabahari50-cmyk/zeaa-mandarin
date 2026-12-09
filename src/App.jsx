@@ -47,22 +47,11 @@ function Tutor() {
   const end = useRef(null)
   const cur = chats.find((c) => c.id === id)
   const msgs = cur?.m ?? FRESH
-  // Kurung kurawal wajib: tanpa itu arrow mengembalikan nilai, dan React 18
-  // menganggap nilai balik effect sebagai cleanup lalu memanggilnya
-  // ("destroy is not a function") sehingga seluruh halaman jadi kosong.
-  useEffect(() => {
-    save('chats', chats.map((c) => ({ ...c, m: (c.m || []).map(({ url, ...r }) => r) })))
-  }, [chats])
-  useEffect(() => {
-    end.current?.scrollIntoView({ behavior: 'smooth' })
-  }, [msgs, busy])
+  useEffect(() => { save('chats', chats.map((c) => ({ ...c, m: (c.m || []).map(({ url, ...r }) => r) }))) }, [chats])
+  useEffect(() => { end.current?.scrollIntoView({ behavior: 'smooth' }) }, [msgs, busy])
 
   const put = (m) => setChats((cs) =>
-    [{
-      id,
-      t: String(m.find((x) => x.role === 'user')?.content || 'Chat baru').slice(0, 26),
-      m,
-    }, ...cs.filter((c) => c.id !== id)].slice(0, 30))
+    [{ id, t: String(m.find((x) => x.role === 'user')?.content ?? 'Chat').slice(0, 26), m }, ...cs.filter((c) => c.id !== id)].slice(0, 30))
   const del = () => {
     if (!confirm('Hapus chat ini?')) return
     setChats((cs) => cs.filter((c) => c.id !== id)); setId(newId())
@@ -75,8 +64,8 @@ function Tutor() {
     put(next); setText(''); setBusy(true); touch()
     try {
       const history = next.filter((m) => !m.local && !m.err).map(({ role, content, vn }) => ({ role, content: vn ? '[VN] ' + content : content }))
-      const reply = await chat(history)
-      put([...next, { role: 'assistant', content: reply || 'Maaf, balasannya kosong. Coba kirim lagi.' }])
+      const reply = String((await chat(history)) ?? '').trim()
+      put([...next, { role: 'assistant', content: reply || '不好意思，请再说一遍。(Bù hǎoyìsi, qǐng zài shuō yí biàn) — Maaf, tolong ulangi sekali lagi.' }])
     } catch {
       put([...next, { role: 'assistant', err: true, content: 'Tidak tersambung ke server. Cek koneksi, lalu kirim ulang.' }])
     }
@@ -99,8 +88,8 @@ function Tutor() {
           {!cur && <option value={id}>Chat baru</option>}
           {chats.map((c) => <option key={c.id} value={c.id}>{c.t}</option>)}
         </select>
-        <button className="btn ghost" onClick={() => setId(newId())} disabled={!cur}>Chat baru</button>
-        {cur && <button className="btn ghost" onClick={del}>Hapus</button>}
+        <button className="gbtn" onClick={() => setId(newId())} disabled={!cur} aria-label="Chat baru">{I.plus}</button>
+        {cur && <button className="gbtn" onClick={del} aria-label="Hapus chat">{I.trash}</button>}
       </div>
       <div className="log">
         {msgs.map((m, i) => {
@@ -127,13 +116,13 @@ function Tutor() {
       {!cur && <div className="chips">{starters.map((s) => <button key={s} onClick={() => send(s)}>{s}</button>)}</div>}
       {(hear || mic.on) && <p className="mute" style={{ padding: '0 16px' }}>{mic.on ? 'Merekam… ketuk Selesai kalau sudah.' : hear}</p>}
       <div className="composer">
-        <button className={'btn ghost' + (mic.on ? ' on' : '')} onClick={mic.toggle} disabled={busy} aria-label="Rekam VN">{mic.on ? 'Selesai' : 'VN'}</button>
+        <button className={'gbtn' + (mic.on ? ' rec' : '')} onClick={mic.toggle} disabled={busy} aria-label={mic.on ? 'Selesai merekam' : 'Rekam VN'}>{mic.on ? I.stop : I.mic}</button>
         <textarea
           rows={1} value={text} placeholder="Tulis dalam Indonesia atau Mandarin"
           onChange={(e) => setText(e.target.value)}
           onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(text) } }}
         />
-        <button className="btn" onClick={() => send(text)} disabled={busy}>Kirim</button>
+        <button className="gbtn send" onClick={() => send(text)} disabled={busy || !text.trim()} aria-label="Kirim">{I.up}</button>
       </div>
     </section>
   )
@@ -229,7 +218,20 @@ function Show() {
   )
 }
 
-const tabs = [['home', 'Beranda'], ['tutor', 'Bao Bao'], ['cards', 'Kartu'], ['quiz', 'Latih'], ['show', 'Alat']]
+const ic = (d) => <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{d}</svg>
+const I = {
+  home: ic(<><path d="M4 11l8-7 8 7" /><path d="M6 10v10h12V10" /></>),
+  chat: ic(<path d="M5 5h14a2 2 0 012 2v8a2 2 0 01-2 2H11l-5 4v-4H5a2 2 0 01-2-2V7a2 2 0 012-2z" />),
+  cards: ic(<><rect x="4" y="7" width="16" height="13" rx="3" /><path d="M7 4h10" /></>),
+  quiz: ic(<><path d="M4 14v-2a8 8 0 0116 0v2" /><rect x="3" y="14" width="4" height="6" rx="1.5" /><rect x="17" y="14" width="4" height="6" rx="1.5" /></>),
+  tool: ic(<><rect x="3" y="8" width="18" height="12" rx="3" /><path d="M9 8V6a2 2 0 012-2h2a2 2 0 012 2v2" /></>),
+  plus: ic(<path d="M12 5v14M5 12h14" />),
+  trash: ic(<><path d="M5 7h14M10 7V4h4v3" /><path d="M7 7l1 13h8l1-13" /></>),
+  mic: ic(<><rect x="9" y="3" width="6" height="11" rx="3" /><path d="M5 11a7 7 0 0014 0M12 18v3" /></>),
+  stop: ic(<rect x="7" y="7" width="10" height="10" rx="2" fill="currentColor" />),
+  up: ic(<path d="M12 19V5M6 11l6-6 6 6" />),
+}
+const tabs = [['home', 'Beranda', I.home], ['tutor', 'Bao Bao', I.chat], ['cards', 'Kartu', I.cards], ['quiz', 'Latih', I.quiz], ['show', 'Alat', I.tool]]
 
 export default function App() {
   const [tab, setTab] = useState('home')
@@ -251,8 +253,8 @@ export default function App() {
         {tab === 'show' && <div><Show /></div>}
       </main>
       <nav>
-        {tabs.map(([k, l]) => (
-          <button key={k} className={tab === k ? 'on' : ''} onClick={() => setTab(k)}>{l}</button>
+        {tabs.map(([k, l, i]) => (
+          <button key={k} className={tab === k ? 'on' : ''} onClick={() => setTab(k)} aria-current={tab === k ? 'page' : undefined}>{i}<span>{l}</span></button>
         ))}
       </nav>
     </div>
