@@ -36,15 +36,40 @@ VISION_MODEL         default ikut CHAT_MODEL (model logits menerima input gambar
 CHAT_MAX_TOKENS      default 900
 ```
 
-Opsional, untuk sinkron lintas device:
+Sinkron lintas device, pilih salah satu:
 
 ```
-KV_REST_API_URL      dari Upstash Redis (atau Vercel KV)
+# cara gratis, tanpa layanan baru: gist privat
+GH_TOKEN       token GitHub dengan scope gist
+GH_GIST_ID     id gist privat tempat menyimpan zeaa.json
+
+# alternatif kalau nanti mau Upstash / Vercel KV
+KV_REST_API_URL
 KV_REST_API_TOKEN
 ```
 
-Kalau dua var KV kosong, `/api/kv` tetap 200 tapi `x-kv-backend: none`, dan
-progres hanya tersimpan di localStorage device masing-masing. App tetap jalan.
+Urutan prioritas: Upstash dulu, lalu gist, lalu tidak ada. Kalau semuanya kosong,
+`/api/kv` tetap 200 dengan `x-kv-backend: none`, dan progres hanya tersimpan di
+localStorage device masing-masing. App tetap jalan.
+
+## Yang dikerjakan di sisi app
+
+```
+src/api.js    cache audio TTS di IndexedDB. kalimat yang sudah pernah dibacakan
+              tidak memotong kuota lagi. diukur: 2 klik putar = 1 request.
+src/tone.js   skor nada dari kontur pitch rekaman (autokorelasi 8 kHz),
+              bukan dari teks STT. STT menormalkan nada, jadi 妈 dan 骂 bisa
+              sama-sama terbaca "ma" dan skor teks jadi menipu.
+```
+
+`src/tone.js` punya harness sendiri: `node test_tone.mjs` dari folder induk.
+Isinya 11 cek: parsing pinyin, klasifikasi empat nada dari gelombang sintetis,
+satu rekaman berisi empat nada berurutan, dan perhitungan skor.
+
+Batasan yang jujur: penilai nada ini menangkap arah nada (datar, naik, turun,
+turun lalu naik), bukan menilai kualitas suara atau kefasihan. Pada rekaman
+sintetis yang nadanya sesuai target hasilnya 4 dari 4; pada suara manusia asli
+angka itu akan lebih rendah, dan itu wajar.
 
 ## Jebakan yang sudah ketemu dan sudah ditangani
 
