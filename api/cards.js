@@ -30,24 +30,36 @@ export default async function handler(req, res) {
   ].filter(Boolean).join('\n');
 
   try {
-    const r = await fetch(`${CHAT_BASE}/chat/completions`, {
-      method: 'POST',
-      headers: { 'content-type': 'application/json', authorization: `Bearer ${CHAT_KEY}` },
-      body: JSON.stringify({
-        model: CHAT_MODEL,
-        messages: [
-          { role: 'system', content: SYSTEM_PROMPT },
-          { role: 'user', content: prompt },
-        ],
-        max_tokens: 1200,
-        temperature: 0.85,
-      }),
-    });
-    const text = await r.text();
-    if (!r.ok) return res.status(502).json({ error: 'provider error', status: r.status, detail: text.slice(0, 200) });
+    // model reasoning (deepseek) menulis penalaran dulu, jadi kalau token
+    // terlalu kecil `content` bisa kosong walau HTTP 200. beri ruang, lalu ulang sekali.
+    const call = async (mt) => {
+      const r = await fetch(`${CHAT_BASE}/chat/completions`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', authorization: `Bearer ${CHAT_KEY}` },
+        body: JSON.stringify({
+          model: CHAT_MODEL,
+          messages: [
+            { role: 'system', content: SYSTEM_PROMPT },
+            { role: 'user', content: prompt },
+          ],
+          max_tokens: mt,
+          temperature: 0.85,
+        }),
+      });
+      const t = await r.text();
+      if (!r.ok) return { err: { status: r.status, detail: t.slice(0, 200) } };
+      try {
+        return { raw: (JSON.parse(t)?.choices?.[0]?.message?.content || '').trim() };
+      } catch {
+        return { raw: '' };
+      }
+    };
 
-    const data = JSON.parse(text);
-    const raw = (data?.choices?.[0]?.message?.content || '').trim();
+    let got = await call(2000);
+    if (got.err) return res.status(502).json({ error: 'provider error', ...got.err });
+    if (!got.raw) got = await call(3000);
+    const raw = got.raw || '';
+    if (!raw) return res.status(502).json({ error: 'balasan kosong dari model' });
     const start = raw.indexOf('[');
     const end = raw.lastIndexOf(']');
     if (start < 0 || end <= start) return res.status(502).json({ error: 'balasan bukan array JSON', detail: raw.slice(0, 160) });
