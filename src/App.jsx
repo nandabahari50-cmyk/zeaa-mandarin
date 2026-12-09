@@ -15,7 +15,7 @@ function Home({ go }) {
   return (
     <section className="home">
       <h1>Zeaa</h1>
-      <p className="lead">Sedikit demi sedikit, sampai kamu siap di sana.</p>
+      <p className="lead">Satu kalimat sehari. Sisanya kebiasaan.</p>
       <p className="note">{notes[d % notes.length]}</p>
       <p className="mute stat">{s > 0 ? `${s} hari berturut-turut. ` : 'Mulai streak hari ini. '}{n} kartu menunggu.</p>
       <div className="today">
