@@ -209,6 +209,17 @@ export default async function handler(req, res) {
       .replace(/[ \t]{2,}/g, ' ')
       .trim();
 
+    // periksa argumen tool: kalau teks cuma potongan dari kalimat yang ditampilkan
+    // di balasan (misal 你呢 dari 我很好，谢谢，你呢), pakai kalimat penuh itu
+    const diajar = (() => {
+      const m = [...reply.matchAll(/([\u4e00-\u9fff][\u4e00-\u9fff，、。！？…·]*)\s*[（(]/g)];
+      return m.length ? m[m.length - 1][1].replace(/[，、。！？…·\s]+$/, '').trim() : '';
+    })();
+    for (const s of suara) {
+      const t = String(s.teks || '');
+      if (diajar && t && diajar !== t && diajar.includes(t)) s.teks = diajar;
+    }
+
     const uniq = [];
     const sudah = new Set();
     for (const s of suara) if (!sudah.has(s.teks)) { sudah.add(s.teks); uniq.push(s) }
