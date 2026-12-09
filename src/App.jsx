@@ -7,6 +7,7 @@ import Speak from './Speak'
 import { Gate, Photo, Speech, Tones } from './extra'
 import { Info, Love, Progress, Write, Heart } from './more'
 import Pinyin from './pinyin'
+import { Dikte, Frasa } from './latihan'
 import './styles.css'
 
 // diketik pelan pelan setiap kali Beranda dibuka, seperti pesan yang baru datang
@@ -150,6 +151,14 @@ function Tutor() {
   }
 
   const fotoRef = useRef(null)
+  const [rpBuka, setRpBuka] = useState(false)
+  const PERAN = [
+    ['rekan kerja di kantor', 'rekan kerja di kantor'],
+    ['hrd saat wawancara', 'hrd saat wawancara kerja'],
+    ['apoteker di apotek', 'apoteker di apotek'],
+    ['pelayan restoran', 'pelayan di restoran'],
+    ['petugas imigrasi', 'petugas imigrasi di bandara'],
+  ]
   async function kirimFoto(f) {
     if (!f || busy) return
     setBusy(true)
@@ -212,7 +221,15 @@ function Tutor() {
       </div>
       {!cur && <div className="chips">{(load('daily', {}).starters?.length ? load('daily', {}).starters : starters).map((s) => <button key={s} onClick={() => send(s)}>{s}</button>)}</div>}
       {(hear || mic.on) && <p className="mute" style={{ padding: '0 16px' }}>{mic.on ? 'Merekam… ketuk Selesai kalau sudah.' : hear}</p>}
+      {rpBuka && (
+        <div className="bar seg peran">
+          {PERAN.map(([l, v]) => (
+            <button key={v} className="btn ghost" onClick={() => { setRpBuka(false); send('[roleplay: ' + v + ']') }}>{l}</button>
+          ))}
+        </div>
+      )}
       <div className="composer">
+        <button className={'gbtn' + (rpBuka ? ' on' : '')} onClick={() => setRpBuka((v) => !v)} disabled={busy} aria-label="Roleplay">{I.peran}</button>
         <button className="gbtn" onClick={() => fotoRef.current?.click()} disabled={busy} aria-label="Kirim foto">{I.photo}</button>
         <button className={'gbtn' + (mic.on ? ' rec' : '')} onClick={mic.toggle} disabled={busy} aria-label={mic.on ? 'Selesai merekam' : 'Rekam VN'}>{mic.on ? I.stop : I.mic}</button>
         <textarea
@@ -339,11 +356,11 @@ function Quiz() {
   return (
     <>
       <div className="bar seg">
-        {[['listen', 'Dengar'], ['tones', 'Nada'], ['pinyin', 'Pinyin'], ['speech', 'Ucap'], ['write', 'Tulis']].map(([k, l]) => (
+        {[['listen', 'Dengar'], ['tones', 'Nada'], ['pinyin', 'Pinyin'], ['dikte', 'Dikte'], ['speech', 'Ucap'], ['write', 'Tulis']].map(([k, l]) => (
           <button key={k} className={'btn ghost' + (m === k ? ' on' : '')} onClick={() => setM(k)}>{l}</button>
         ))}
       </div>
-      {m === 'listen' ? <Listen /> : m === 'tones' ? <Tones /> : m === 'pinyin' ? <Pinyin /> : m === 'write' ? <Write /> : <Speech />}
+      {m === 'listen' ? <Listen /> : m === 'tones' ? <Tones /> : m === 'pinyin' ? <Pinyin /> : m === 'dikte' ? <Dikte /> : m === 'write' ? <Write /> : <Speech />}
     </>
   )
 }
@@ -363,12 +380,14 @@ function Show() {
       <div className="list">
         {show.map((x) => <button key={x.zh} onClick={() => setS(x)}><span>{x.id}</span><span className="zh">{x.zh}</span></button>)}
       </div>
+      <Frasa />
     </section>
   )
 }
 
 const ic = (d) => <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{d}</svg>
 const I = {
+  peran: <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 3a4 4 0 110 8 4 4 0 010-8z"/><path d="M4 21c0-3.3 3.6-6 8-6s8 2.7 8 6"/></svg>,
   photo: <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 8.5h3l1.6-2h6.8L17 8.5h3a1 1 0 011 1v8a1 1 0 01-1 1H4a1 1 0 01-1-1v-8a1 1 0 011-1z"/><circle cx="12" cy="13" r="3.2"/></svg>,
   home: ic(<><path d="M4 11l8-7 8 7" /><path d="M6 10v10h12V10" /></>),
   chat: ic(<path d="M5 5h14a2 2 0 012 2v8a2 2 0 01-2 2H11l-5 4v-4H5a2 2 0 01-2-2V7a2 2 0 012-2z" />),

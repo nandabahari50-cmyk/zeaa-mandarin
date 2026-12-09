@@ -183,3 +183,12 @@ header{align-items:center}
 .zh-sm{font-size:18px;margin:0}
 .pinyin-item .mute{font-size:11px;line-height:1.3;margin:2px 0 6px}
 .pinyin-item .row{justify-content:center;gap:4px}
+
+/* --- frasa penyelamat & rapor --- */
+.frasa-list{display:flex;flex-direction:column;gap:8px;margin-top:12px}
+.frasa-item{display:flex;align-items:center;justify-content:space-between;gap:10px;background:rgba(255,250,253,.7);border:1px solid var(--glass-edge);border-radius:16px;padding:10px 12px}
+.frasa-item .mute{font-size:12px}
+.frasa-item .row{gap:6px;flex:none}
+.rapor{margin-top:10px;padding:12px 14px;border-radius:18px;background:rgba(255,250,253,.7);border:1px solid var(--glass-edge)}
+.bar.peran{flex-wrap:wrap;margin-bottom:8px}
+.inp{width:100%;padding:12px 14px;border-radius:14px;border:1px solid var(--glass-edge);background:rgba(255,250,253,.8);color:var(--ink);font-size:15px}

@@ -168,6 +168,21 @@ export default async function handler(req, res) {
   try { mem = memoriku(await kvGetAll()); } catch { mem = '' }
 
   const pesan = [{ role: 'system', content: mem ? SYSTEM_PROMPT + '\n\n' + mem : SYSTEM_PROMPT }, ...riwayat];
+
+  // mode roleplay: Zeaa latihan percakapan nyata, Baobei yang jadi lawan bicara
+  const rp = /^\[roleplay:\s*([^\]]{2,40})\]/i.exec(String(riwayat[riwayat.length - 1]?.content || ''));
+  if (rp) {
+    const situasi = rp[1].trim();
+    pesan.push({
+      role: 'system',
+      content:
+        `MODE ROLEPLAY aktif. kamu berperan sebagai ${situasi} di China, bukan guru. ` +
+        'buka dengan satu kalimat Mandarin singkat yang wajar di situasi itu, tulis pinyin dan artinya dalam tanda kurung sekali saja, lalu tunggu Zeaa menjawab. ' +
+        'setelah itu balas seperti orang itu: satu sampai dua kalimat pendek, tetap dalam peran, tanpa menjelaskan tata bahasa kecuali dia bertanya. ' +
+        'kalau dia salah atau tidak paham, koreksi singkat satu baris lalu lanjutkan peran. jangan keluar dari peran sampai dia bilang selesai. ' +
+        'tetap huruf kecil, tanpa emoji, tanpa em dash.',
+    });
+  }
   const suara = [];
   const sumber = [];
   const kartu = [];

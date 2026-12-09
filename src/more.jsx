@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import Speak from './Speak'
 import { allCards, dueCards, load, stats, streak, touch, bump } from './store'
+import { raporMinggu } from './api'
 
 export const Heart = ({ size = 14 }) => (
   <svg className="heart" viewBox="0 0 24 24" width={size} height={size} fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round" aria-hidden="true">
@@ -168,6 +169,13 @@ export function Write() {
 
 const DAYS = ['Min', 'Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab']
 export function Progress() {
+  const [rap, setRap] = useState(null)
+  const [rapBusy, setRapBusy] = useState(false)
+  const ambilRapor = async (refresh) => {
+    setRapBusy(true)
+    try { setRap(await raporMinggu(refresh ? { refresh: true } : {})) } catch { setRap({ err: true }) }
+    setRapBusy(false)
+  }
   const s = stats(), srs = load('srs', {})
   const all = allCards()
   const known = all.filter((c) => (srs[c.zh]?.step ?? 0) >= 3).length
@@ -182,7 +190,20 @@ export function Progress() {
       <p className="mute" style={{ marginTop: 22 }}>Aktivitas 7 hari</p>
       <div className="bars">{week.map(([d, v]) => <div key={d}><i style={{ height: 8 + (v / max) * 60 }} /><span className="mute">{d}</span></div>)}</div>
       <p className="mute" style={{ marginTop: 22 }}>Skor latihan</p>
-      <div className="grid">{box(pct('listen'), 'Listening')}{box(pct('tones'), 'Nada')}{box(pct('speech'), 'Speaking')}{box(pct('write'), 'Writing')}</div>
+      <div className="grid">{box(pct('listen'), 'Listening')}{box(pct('tones'), 'Nada')}{box(pct('dikte'), 'Dikte')}{box(pct('speech'), 'Speaking')}{box(pct('write'), 'Writing')}</div>
+
+      <p className="mute" style={{ marginTop: 22 }}>Rapor minggu ini</p>
+      {!rap && <div className="row"><button className="btn ghost" onClick={() => ambilRapor(false)} disabled={rapBusy}>{rapBusy ? 'Menyusun…' : 'Minta rapor dari Baobei'}</button></div>}
+      {rap && !rap.err && (
+        <div className="rapor">
+          <p className="note" style={{ marginTop: 0 }}>{rap.judul}</p>
+          <ul className="plan">{(rap.poin || []).map((x, i) => <li key={i}>{x}</li>)}</ul>
+          <div className="row">
+            <button className="btn ghost" onClick={() => ambilRapor(true)} disabled={rapBusy}>{rapBusy ? 'Menyusun…' : 'Susun ulang'}</button>
+          </div>
+        </div>
+      )}
+      {rap && rap.err && <p className="mute">rapor gagal disusun. coba lagi nanti.</p>}
       <Love />
     </section>
   )
