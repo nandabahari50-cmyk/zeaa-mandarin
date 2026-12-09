@@ -75,6 +75,16 @@ function memoriku(doc) {
 
 const MAX_TOKENS = Number(process.env.CHAT_MAX_TOKENS || 900);
 
+
+// Ambil frasa Mandarin yang sedang diajari. Balasan Baobei bentuknya
+// "pujian untuk frasa lama ... tantangan baru: 你叫什么名字", jadi yang benar
+// adalah kelompok hanzi PALING AKHIR, bukan semua hanzi di kalimat itu.
+export function frasaTerakhir(t) {
+  const semua = String(t || '').match(/[\u4e00-\u9fff][\u4e00-\u9fff，、。！？…·]*/g) || [];
+  if (!semua.length) return '';
+  return semua[semua.length - 1].replace(/[，、。！？…·\s]+$/, '').trim();
+}
+
 export default async function handler(req, res) {
   if (req.method !== 'POST') { res.setHeader('Allow', 'POST'); return res.status(405).json({ error: 'method not allowed' }); }
   if (!guard(req, res)) return;
@@ -140,7 +150,10 @@ export default async function handler(req, res) {
     if (!reply) return res.status(502).json({ error: 'balasan kosong', finish: data?.choices?.[0]?.finish_reason || null });
     const marka = /\[\[VOICE\]\]/i.test(reply);
     const sayMatch = /\[\[SAY:\s*([^\]]+?)\s*\]\]/i.exec(reply);
-    const say = sayMatch ? sayMatch[1].trim().slice(0, 200) : '';
+    // marka SAY dipakai kalau ada, tapi isinya tetap dipangkas ke frasa terakhir
+    // supaya kalimat lama yang ikut tertulis tidak dibacakan
+    const sayKotor = sayMatch ? sayMatch[1].trim() : frasaTerakhir(reply);
+    const say = (frasaTerakhir(sayKotor) || sayKotor).slice(0, 120);
     // marka SAY: kalau frasanya sudah tertulis sebelumnya, marka dibuang saja.
     // kalau belum (model menaruh marka di baris sendiri), frasa dimunculkan.
     reply = reply.replace(/\[\[SAY:\s*([^\]]+?)\s*\]\]/gi, (m, p1, off, whole) => {

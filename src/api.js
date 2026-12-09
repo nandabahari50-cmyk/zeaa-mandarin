@@ -47,14 +47,12 @@ export const push = (k, v) => call('/api/kv/' + k, 'PUT', { v })
 
 // Hanya bagian Mandarin yang dibacakan, supaya kredit ElevenLabs gratisan hemat.
 export const hanOnly = (t) => {
-  const s = String(t || '')
-  // ambil kalimat terakhir yang memuat hanzi: itu yang sedang diajari,
-  // bukan kalimat lama yang cuma dikutip
-  const bagian = s.split(/[\n。!?]+/).map((x) => x.trim()).filter(Boolean)
-  const berHanzi = bagian.filter((x) => /[\u4e00-\u9fff]/.test(x))
-  const pilih = berHanzi.length ? berHanzi[berHanzi.length - 1] : s
-  return (pilih.match(/[\u4e00-\u9fff]+/g) || []).join('，')
+  // frasa Mandarin paling akhir = yang sedang diajari, bukan semua hanzi di balasan
+  const semua = String(t || '').match(/[\u4e00-\u9fff][\u4e00-\u9fff，、。！？…·]*/g) || []
+  if (!semua.length) return ''
+  return semua[semua.length - 1].replace(/[，、。！？…·\s]+$/, '').trim()
 }
+
 
 // Satu elemen audio dipakai terus: iOS Safari hanya mengizinkan play() setelah
 // await kalau elemennya sudah "dibuka" oleh tap. Makanya ada SILENT di awal.
