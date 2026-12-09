@@ -1,6 +1,7 @@
 import { useMemo, useRef, useState } from 'react'
 import Speak from './Speak'
 import { stt, vision } from './api'
+import { judge, toneName } from './tone'
 import { b64, useMic } from './Rec'
 import { addCards, allCards, parse, sync, touch } from './store'
 
@@ -72,8 +73,15 @@ export function Speech() {
   const mic = useMic(async (blob) => {
     setBusy(true)
     try {
-      const h = ((await stt(await b64(blob), blob.type)) || '').trim(), t = han(c.zh)
-      setR({ h, s: h ? Math.round((100 * lcs(t, han(h))) / t.length) : -1 }); touch()
+      // dua penilaian sekaligus: teks (STT) dan nada (kontur pitch rekaman)
+      const [h, tn] = await Promise.all([
+        stt(await b64(blob), blob.type).catch(() => ''),
+        judge(blob, c.py).catch(() => null),
+      ])
+      const t = han(c.zh)
+      const clean = (h || '').trim()
+      setR({ h: clean, s: clean ? Math.round((100 * lcs(t, han(clean))) / t.length) : -1, tone: tn })
+      touch()
     } catch { setR({ h: '', s: -1 }) }
     setBusy(false)
   }, () => setR({ h: '', s: -2 }))
@@ -90,6 +98,18 @@ export function Speech() {
         <button className="btn ghost" onClick={() => { setC(deck[rnd(deck.length)]); setR(null) }}>Ganti</button>
       </div>
       {r && <p className="note">{r.s === -2 ? 'Mikrofon tidak bisa dipakai. Izinkan akses mikrofon di pengaturan browser.' : r.s < 0 ? 'Tidak terdengar. Coba lagi lebih dekat ke mikrofon.' : r.s === 100 ? 'Pas! Terdengar: ' + r.h : `Terdengar: ${r.h} (${r.s}% cocok). Coba lagi pelan-pelan.`}</p>}
+      {r && r.tone && (
+        <div className="note tones">
+          <p>Nada: {r.tone.n} dari {r.tone.total} suku kata pas.</p>
+          <p className="mute">
+            {r.tone.list.map((p, i) => (
+              <span key={i} className={'tone' + (p.h === 0 ? ' x' : p.e === 5 || p.e === p.h ? ' ok' : ' bad')}>
+                {p.e === 5 ? 'netral' : toneName(p.e)} → {toneName(p.h)}
+              </span>
+            ))}
+          </p>
+        </div>
+      )}
     </section>
   )
 }

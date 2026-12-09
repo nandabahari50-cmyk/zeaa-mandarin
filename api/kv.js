@@ -3,7 +3,7 @@
 // Backing store: Upstash/Vercel KV lewat REST. Kalau env-nya belum ada,
 // endpoint tetap jawab 200 supaya app tidak crash; sinkron lintas device mati,
 // data tetap aman di localStorage masing-masing device.
-import { guard, body, KV_KEYS, kvGet, kvSet, KV_URL } from './_lib.js';
+import { guard, body, KV_KEYS, kvGetAll, kvSet, kvBackend } from './_lib.js';
 
 export default async function handler(req, res) {
   if (!guard(req, res)) return;
@@ -13,15 +13,12 @@ export default async function handler(req, res) {
   // /api/kv/:key di-rewrite ke /api/kv?k=:key oleh vercel.json
   const key = url.searchParams.get('k') || (parts[2] ? decodeURIComponent(parts[2]) : '');
 
+  res.setHeader('X-KV-Backend', kvBackend);
+  res.setHeader('Cache-Control', 'no-store');
+
   if (req.method === 'GET' && !key) {
     try {
-      const out = {};
-      for (const k of KV_KEYS) {
-        const v = await kvGet(k);
-        if (v !== null) out[k] = v;
-      }
-      res.setHeader('X-KV-Backend', KV_URL ? 'upstash' : 'none');
-      return res.status(200).json(out);
+      return res.status(200).json(await kvGetAll());
     } catch (e) {
       return res.status(200).json({});
     }
