@@ -161,3 +161,17 @@ header{align-items:center}
 .sumber{margin:8px 0 0;padding-left:14px;font-size:12px;color:var(--mute);line-height:1.45}
 .sumber a{color:var(--wine);text-decoration:none}
 .sumber a:hover{text-decoration:underline}
+
+/* --- indikator Baobei sedang mengetik: kontur empat nada --- */
+.ngetik{display:flex;align-items:center;gap:6px}
+.ngetik .nada{font-size:18px;line-height:1;color:var(--wine);opacity:.55}
+.ngetik em{margin-left:6px;font-size:11px;letter-spacing:.06em;color:var(--mute);font-style:normal}
+.n1{animation:nada1 1.8s ease-in-out infinite}
+.n2{animation:nada2 1.8s ease-in-out infinite;animation-delay:.15s}
+.n3{animation:nada3 1.8s ease-in-out infinite;animation-delay:.3s}
+.n4{animation:nada4 1.8s ease-in-out infinite;animation-delay:.45s}
+@keyframes nada1{0%,100%{opacity:.35;transform:translateY(0)}40%{opacity:1;transform:translateY(0)}}
+@keyframes nada2{0%,100%{opacity:.35;transform:translateY(2px)}40%{opacity:1;transform:translateY(-4px)}}
+@keyframes nada3{0%,100%{opacity:.35;transform:translateY(-3px)}40%{opacity:1;transform:translateY(3px)}60%{opacity:1;transform:translateY(-3px)}}
+@keyframes nada4{0%,100%{opacity:.35;transform:translateY(-2px)}40%{opacity:1;transform:translateY(4px)}}
+@media (prefers-reduced-motion: reduce){.ngetik .nada{animation:none;opacity:.8}}

@@ -9,6 +9,19 @@ import { Info, Love, Progress, Write, Heart } from './more'
 import './styles.css'
 
 // diketik pelan pelan setiap kali Beranda dibuka, seperti pesan yang baru datang
+// empat tanda nada yang bergerak sesuai konturnya, pengganti titik titik biasa
+function Mengetik() {
+  return (
+    <div className="msg assistant ngetik" role="status" aria-label="Baobei sedang mengetik">
+      <span className="nada n1">ˉ</span>
+      <span className="nada n2">ˊ</span>
+      <span className="nada n3">ˇ</span>
+      <span className="nada n4">ˋ</span>
+      <em>lagi ngetik</em>
+    </div>
+  )
+}
+
 function Typed({ text, speed = 34 }) {
   const [n, setN] = useState(0)
   useEffect(() => {
@@ -173,7 +186,7 @@ function Tutor() {
             </div>
           )
         })}
-        {busy && <div className="msg assistant"><p>…</p></div>}
+        {busy && <Mengetik />}
         <div ref={end} />
       </div>
       {!cur && <div className="chips">{(load('daily', {}).starters?.length ? load('daily', {}).starters : starters).map((s) => <button key={s} onClick={() => send(s)}>{s}</button>)}</div>}
