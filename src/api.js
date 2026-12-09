@@ -18,7 +18,7 @@ const post = (u, b) => call(u, 'POST', b)
 
 export const chat = async (messages) => {
   const j = await (await post('/api/chat', { messages })).json()
-  return { reply: j.reply || '', voice: !!j.voice }
+  return { reply: j.reply || '', voice: !!j.voice, sumber: Array.isArray(j.sumber) ? j.sumber : [] }
 }
 
 // blob audio siap dipasang di <audio>, memakai cache yang sama dengan speak()

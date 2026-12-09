@@ -115,7 +115,7 @@ function Tutor() {
     try {
       const history = next.filter((m) => !m.local && !m.err).map(({ role, content, vn }) => ({ role, content: vn ? '[VN] ' + content : content }))
       const res = await chat(history)
-      const msg = { role: 'assistant', content: String(res.reply || '').trim() || '不好意思，请再说一遍。(Bù hǎoyìsi, qǐng zài shuō yí biàn) = maaf, tolong ulangi sekali lagi.' }
+      const msg = { role: 'assistant', sumber: res.sumber || [], content: String(res.reply || '').trim() || '不好意思，请再说一遍。(Bù hǎoyìsi, qǐng zài shuō yí biàn) = maaf, tolong ulangi sekali lagi.' }
       // Zeaa minta suara: Baobei kirim pesan suara sekalian, dibuat lewat ElevenLabs
       if (res.voice && res.reply) {
         try {
@@ -156,6 +156,11 @@ function Tutor() {
             <div key={i} className={'msg ' + m.role}>
               <p>{m.vn ? '🎤 ' : ''}{m.content}</p>
               {(m.url || m.audio) && <audio controls preload="metadata" src={m.url || m.audio} className="vn" />}
+              {m.sumber && m.sumber.length > 0 && (
+                <ul className="sumber">
+                  {m.sumber.map((x) => <li key={x.url}><a href={x.url} target="_blank" rel="noreferrer">{x.judul}</a></li>)}
+                </ul>
+              )}
               <div className="acts">
                 {m.role === 'assistant' && !m.err && /[\u4e00-\u9fff]/.test(m.content) && <><Speak text={m.content} /><Speak text={m.content} slow /></>}
                 {found.length > 0 && <button className="spk" disabled={busy} onClick={() => send('Ajari aku cara mengucapkan: ' + found.map((f) => f.zh).join(' ') + ' (per suku kata, nada, dan tips)')}>Ajari ucapan</button>}
