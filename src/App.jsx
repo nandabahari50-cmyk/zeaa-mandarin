@@ -17,8 +17,11 @@ function Home({ go }) {
 
   // Baobei yang menyusun agenda hari ini, bukan daftar tetap di kode
   useEffect(() => {
-    if (plan && plan.dibuat === hariIni()) return
-    planHarian({}).then((p) => { if (p && p.note) { save('daily', p); setPlan(p) } }).catch(() => {})
+    const berHanzi = (x) => /[\u4e00-\u9fff]/.test(String(x || ''))
+    const basi = plan && (plan.note || (plan.plan || []).join(' '))
+    const kotor = plan && (berHanzi(plan.note) || (plan.plan || []).some(berHanzi))
+    if (plan && plan.dibuat === hariIni() && !kotor) return
+    planHarian({ refresh: !!kotor || !basi }).then((p) => { if (p && p.note) { save('daily', p); setPlan(p) } }).catch(() => {})
   }, [])
 
   const pesan = (plan && plan.note) || milestones[s] || notes[d % notes.length]

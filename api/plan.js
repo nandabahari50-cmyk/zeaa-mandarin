@@ -58,6 +58,7 @@ export default async function handler(req, res) {
     'Balas HANYA objek JSON, tanpa penjelasan:',
     '{"note":"satu kalimat pendek untuk Zeaa hari ini, personal, tanpa kata motivasi klise","fokus":"satu frasa 2-4 kata, misal nada dua suku kata","plan":["langkah 1","langkah 2","langkah 3"],"starters":["ajakan chat 1","ajakan chat 2","ajakan chat 3"],"kartu":[{"zh":"汉字","py":"pinyin bernada","id":"arti"}]}',
     'Aturan: note maksimal 14 kata. plan 3 item, tiap item maksimal 8 kata, konkret. starters 3, maksimal 6 kata, sudut pandang Zeaa. kartu 3 buah, kalimat pendek yang sering dipakai di China, jangan ulangi kartu yang sudah rapuh di atas.',
+    'PENTING: Zeaa masih pemula dan belum bisa membaca 汉字. Di note, fokus, dan plan JANGAN tulis karakter Mandarin sama sekali. Kalau perlu menyebut kata, tulis pinyin lalu artinya, contoh: xiexie (terima kasih). Huruf Mandarin hanya boleh muncul di dalam array kartu.',
   ].filter(Boolean).join('\n');
 
   const call = async (mt) => {
@@ -89,15 +90,21 @@ export default async function handler(req, res) {
     try { j = JSON.parse(raw.slice(a, z + 1)); } catch { return res.status(502).json({ error: 'JSON tidak valid' }); }
 
     const bersih = (x, n) => String(x || '').trim().slice(0, n);
-    const plan = Array.isArray(j.plan) ? j.plan.map((x) => bersih(x, 60)).filter(Boolean).slice(0, 3) : [];
-    const starters = Array.isArray(j.starters) ? j.starters.map((x) => bersih(x, 40)).filter(Boolean).slice(0, 3) : [];
+    // buang 汉字 dari teks yang dibaca pemula, sisakan latin dan tanda baca
+    const tanpaHanzi = (x) => String(x || '')
+      .replace(/[\u4e00-\u9fff]+/g, ' ')
+      .replace(/\s{2,}/g, ' ')
+      .replace(/\s+([,.!?])/g, '$1')
+      .trim();
+    const plan = Array.isArray(j.plan) ? j.plan.map((x) => bersih(tanpaHanzi(x), 60)).filter(Boolean).slice(0, 3) : [];
+    const starters = Array.isArray(j.starters) ? j.starters.map((x) => bersih(tanpaHanzi(x), 40)).filter(Boolean).slice(0, 3) : [];
     const kartu = (Array.isArray(j.kartu) ? j.kartu : []).map((c) => ({
       zh: bersih(c?.zh, 24), py: bersih(c?.py, 60), id: bersih(c?.id, 100), ai: true,
     })).filter((c) => /[\u4e00-\u9fff]/.test(c.zh) && /[āáǎàēéěèīíǐìōóǒòūúǔùǖǘǚǜ]/.test(c.py));
 
     const out = {
-      note: bersih(j.note, 110),
-      fokus: bersih(j.fokus, 40),
+      note: bersih(tanpaHanzi(j.note), 110),
+      fokus: bersih(tanpaHanzi(j.fokus), 40),
       plan,
       starters,
       kartu,
