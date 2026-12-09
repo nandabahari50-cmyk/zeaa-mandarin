@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { chat, stt } from './api'
+import { aiCards, chat, stt } from './api'
 import { b64, useMic } from './Rec'
-import { cards, notes, show, starters } from './data'
+import { cards, milestones, notes, show, starters } from './data'
 import { addCards, allCards, bump, dueCards, grade, load, parse, save, streak, sync, touch } from './store'
 import Speak from './Speak'
 import { Gate, Photo, Speech, Tones } from './extra'
@@ -17,7 +17,7 @@ function Home({ go }) {
     <section className="home">
       <h1>Zeaa</h1>
       <p className="lead">Satu kalimat sehari. Sisanya kebiasaan.</p>
-      <p className="note">{notes[d % notes.length]}</p>
+      <p className="note">{milestones[s] || notes[d % notes.length]}</p>
       <p className="mute stat">{s > 0 ? `${s} hari berturut-turut. ` : 'Mulai streak hari ini. '}{n} kartu menunggu.</p>
       <div className="today">
         <p className="mute">Kalimat hari ini</p>
@@ -133,9 +133,46 @@ function Tutor() {
 function Cards() {
   const [p, setP] = useState(() => load('srs', {}))
   const [open, setOpen] = useState(false)
+  const [busy, setBusy] = useState(false)
+  const [msg, setMsg] = useState('')
   const due = dueCards(p)
   const c = due[0]
-  if (!c) return <section className="cards"><p className="lead">Semua kartu sudah selesai untuk sekarang. Kembali lagi nanti, atau ngobrol dengan Bao Bao untuk kartu baru.</p></section>
+
+  // kartu baru disusun AI sesuai topik yang dia butuh, bukan cuma isi bawaan
+  const more = async (topic) => {
+    if (busy) return
+    setBusy(true); setMsg('')
+    try {
+      const have = allCards().map((x) => x.zh)
+      const list = await aiCards({ n: 5, topic, existing: have.slice(-40) })
+      addCards(list)
+      setP(load('srs', load('srs', {})))
+      setMsg(`${list.length} kartu baru masuk.`)
+    } catch {
+      setMsg('Gagal menyusun kartu. Coba lagi sebentar.')
+    }
+    setBusy(false)
+  }
+
+  const gen = (
+    <div className="row wrap">
+      <button className="btn ghost" onClick={() => more('')} disabled={busy}>
+        {busy ? 'Menyusun…' : 'Kartu baru dari Bao Bao'}
+      </button>
+      <button className="btn ghost" onClick={() => more('kantor dan rapat')} disabled={busy}>Kantor</button>
+      <button className="btn ghost" onClick={() => more('makan, menu, pesan makanan')} disabled={busy}>Makan</button>
+      <button className="btn ghost" onClick={() => more('transportasi, DiDi, alamat')} disabled={busy}>Transport</button>
+      {msg && <p className="mute">{msg}</p>}
+    </div>
+  )
+
+  if (!c) return (
+    <section className="cards">
+      <p className="lead">Semua kartu sudah selesai untuk sekarang.</p>
+      <p className="mute">Tambah kartu baru, atau ngobrol dengan Bao Bao.</p>
+      {gen}
+    </section>
+  )
   const rate = (g) => { setP(grade(c.zh, g)); setOpen(false) }
   return (
     <section className="cards">
@@ -153,6 +190,7 @@ function Cards() {
           <button className="btn" onClick={() => rate(2)}>Gampang</button>
         </>}
       </div>
+      {gen}
     </section>
   )
 }

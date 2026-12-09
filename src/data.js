@@ -22,12 +22,31 @@ export const starters = [
   'Latihan ucapan: kasih kalimat, aku VN',
 ]
 
-// Pesan harian di Beranda. Ganti dengan tulisanmu sendiri, makin personal makin bagus.
+// Pesan harian di Beranda. Ini yang dibaca dia paling awal, jadi tulis
+// kalimat yang kamu sendiri bakal ucapin, bukan kata kata motivasi umum.
 export const notes = [
-  'Satu kalimat hari ini sudah cukup. Aku bangga sama kamu.',
-  'Salah ucap itu wajar. Yang penting kamu berani coba.',
-  'Kamu pasti bisa. Kabari aku kalau ada yang bikin bingung.',
+  'Kalau hari ini cuma sempat satu kartu, itu tetap dihitung.',
+  'Aku lebih suka kamu salah ucap lalu dibenerin, daripada diam karena takut salah.',
+  'Nanti waktu orang di sana ngomong cepat, inget: kamu sudah pernah latihan bagian ini.',
+  'Bagian tersulit bukan nadanya, tapi keberanian buka mulut. Itu bisa dilatih.',
+  'Kalau capek, tutup saja. Kartunya tidak ke mana mana.',
+  'Aku simpan daftar kalimat yang kamu masih ragu. Nanti kita ulang bareng.',
+  'Menu di sana jarang ada gambar. Ini alasan kamu belajar 汉字.',
+  'Streak itu bukan lomba. Cuma pengingat kalau kamu masih jalan.',
+  'Kamu tidak harus fasih. Cukup bisa minta tolong dengan jelas.',
+  'Satu hari bolong tidak menghapus yang sudah masuk. Besok lanjut lagi.',
+  'Kalau kamu malu dengar suaramu sendiri, itu tandanya kamu maju.',
+  'Aku bangga bukan karena nilainya, tapi karena kamu mau repot.',
 ]
+
+// Muncul menggantikan notes saat streak menyentuh angka ini.
+export const milestones = {
+  7: 'Seminggu penuh. Ini bukan keberuntungan, ini kamu yang balik lagi tiap hari.',
+  14: 'Dua minggu. Kamu sekarang punya kebiasaan, bukan cuma semangat.',
+  30: 'Sebulan. Bahasa tidak masuk dalam sehari, dan kamu sudah buktikan itu.',
+  60: 'Dua bulan. Ini bagian yang biasanya orang berhenti, dan kamu masih di sini.',
+  100: 'Seratus hari. Aku kehabisan kata, jadi cukup: makasih.',
+}
 
 // Layar "Tunjuk": ditunjukkan ke orang lain saat belum lancar bicara.
 export const show = [
