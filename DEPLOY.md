@@ -1,49 +1,80 @@
 # Deploy
 
-Frontend Vite + React, backend dua serverless function di `api/`.
+Frontend Vite + React. Backend: 5 serverless function di `api/`, semua dijaga header `x-app-key`.
 
 ## Endpoint
 
 ```
-POST /api/chat   { messages:[{role,content}] } -> { reply }
-POST /api/tts    { text }                       -> audio/mpeg
+POST /api/chat    { messages:[{role,content}] } -> { reply }
+POST /api/tts     { text }                      -> audio/mpeg
+POST /api/vision  { image }                     -> { reply }   image = base64 JPEG
+POST /api/stt     { audio, mime }               -> { text }    audio = base64 rekaman VN
+GET  /api/kv                                    -> { chats, srs, custom, streak }
+PUT  /api/kv/:key { v }                          -> { ok, stored }
 ```
 
-## Environment variable yang WAJIB diset di Vercel
+Kalau `x-app-key` tidak cocok, semua endpoint balas `401 {"error":"kode salah"}`.
+
+## Environment variable di Vercel
+
+Wajib:
 
 ```
-CHAT_API_KEY     isi pakai key provider OpenAI-compatible
-CHAT_BASE_URL    default https://api.logits.com/v1
-CHAT_MODEL       default deepseek/deepseek-v4.1-flash
-CHAT_MAX_TOKENS  default 900
+APP_KEY           kode akses yang diketik Zeaa di layar gerbang
+CHAT_API_KEY      key provider OpenAI-compatible
+CHAT_BASE_URL     default https://api.logits.com/v1
+CHAT_MODEL        default deepseek/deepseek-v4.1-flash
 ```
 
-Opsional:
+Untuk suara dan transkrip:
 
 ```
-ELEVENLABS_API_KEY   kalau plan-nya berbayar. kalau free, endpoint ini balas 402
-                     dan otomatis jatuh ke Google TTS (gratis)
-ELEVENLABS_VOICE_ID  default 21m00Tcm4TlvDq8ikWAM
+ELEVENLABS_API_KEY   wajib untuk stt. untuk tts, kalau kosong atau gagal, otomatis ke Google TTS
+ELEVENLABS_VOICE_ID  default Xb7hH8MSUJpSbSDYk0k2 (Alice, premade)
+STT_MODEL            default scribe_v1
+VISION_MODEL         default ikut CHAT_MODEL (model logits menerima input gambar)
+CHAT_MAX_TOKENS      default 900
 ```
 
-## Catatan yang sudah diverifikasi di mesin dev
+Opsional, untuk sinkron lintas device:
 
 ```
-POST /api/chat  -> 200, balasan Mandarin sesuai system prompt Bao Bao
-POST /api/tts   -> 200, audio/mpeg 14.976 byte (jalur Google TTS)
-POST /api/tts   -> 402 dari ElevenLabs (free plan), lalu fallback ke Google
+KV_REST_API_URL      dari Upstash Redis (atau Vercel KV)
+KV_REST_API_TOKEN
 ```
 
-## Yang perlu diperhatikan
+Kalau dua var KV kosong, `/api/kv` tetap 200 tapi `x-kv-backend: none`, dan
+progres hanya tersimpan di localStorage device masing-masing. App tetap jalan.
 
-- model `deepseek/deepseek-v4.1-flash` nulis `reasoning` dulu sebelum `content`.
-  kalau `CHAT_MAX_TOKENS` terlalu kecil, `reply` bisa kosong walau HTTP 200.
-  default 900 sudah aman.
-- kalau ganti ke provider lain, pastikan endpoint-nya OpenAI-compatible
-  (`POST {base}/chat/completions`).
+## Jebakan yang sudah ketemu dan sudah ditangani
 
-## Cara deploy
+```
+1. ElevenLabs plan free MENOLAK library voice dengan 402
+   "Free users cannot use library voices via the API".
+   itu bukan butuh upgrade. ganti voice id ke premade, selesai.
+   premade yang sudah dites jalan di akun free: Alice Xb7hH8MSUJpSbSDYk0k2,
+   Sarah EXAVITQu4vr4xnSDxMaL, Laura FGY2WhTYpPnrIDTdsKH5.
 
-1. import repo ini di Vercel
-2. set env var di atas
-3. deploy. Vercel auto-detect Vite, build `npm run build`, output `dist/`
+2. Body function Vercel dibatasi 4.5 MB. base64 itu 4/3 ukuran asli,
+   jadi api/stt.js dan api/vision.js membatasi input 2.800.000 karakter
+   (~2.1 MB file). kalau dilewatkan, muncul 413 sebelum kode jalan.
+
+3. Model reasoning (deepseek-v4.1-flash) menulis `reasoning` dulu.
+   kalau max_tokens kecil, `content` kosong walau HTTP 200. default 900 aman.
+
+4. useEffect yang mengembalikan nilai (tanpa kurung kurawal) bikin React 18
+   memanggil nilai itu sebagai cleanup -> "destroy is not a function" ->
+   seluruh halaman jadi blank. selalu tulis useEffect(() => { ... }).
+```
+
+## Deploy dari nol
+
+```
+npm install
+vercel link
+printf '%s' "<kode>" | vercel env add APP_KEY production --force --sensitive
+vercel --prod
+```
+
+`env add` ke nama yang sudah ada butuh `--force`, dan env baru hanya terpakai
+setelah deploy ulang.
