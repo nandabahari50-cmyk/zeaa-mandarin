@@ -51,7 +51,7 @@ export default async function handler(req, res) {
   const r = ringkas(doc);
   const prompt = [
     'Susun rencana belajar Zeaa untuk hari ini berdasarkan data ini:',
-    `streak ${r.streak} hari, kartu tersentuh ${r.total}, kuat ${r.kuat}, jatuh tempo ${r.due}, kartu buatan AI ${r.kartuAI}, aktivitas 7 hari ${r.aktivitas}.`,
+    `streak ${r.streak} hari, kartu tersentuh ${r.total}, kuat ${r.kuat}, jatuh tempo ${r.due}, kartu buatan baobei ${r.kartuAI}, aktivitas 7 hari ${r.aktivitas}.`,
     r.rapuh.length ? `masih rapuh: ${r.rapuh.join(' | ')}` : 'belum ada kartu yang rapuh.',
     r.sering.length ? `sering salah: ${r.sering.map(([k, v]) => `${k} (${v}x)`).join(' | ')}` : '',
     '',

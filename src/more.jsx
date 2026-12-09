@@ -14,7 +14,7 @@ export const Love = () => <p className="love"><Heart /> made with love from your
 const HELP = [
   ['Beranda', [
     ['Pesan dari Baobei', 'Diketik pelan pelan setiap kali kamu buka beranda.'],
-    ['Rencana hari ini', 'Disusun AI dari data belajarmu, bukan daftar tetap.'],
+    ['Rencana hari ini', 'Disusun baobei dari data belajarmu, bukan daftar tetap.'],
     ['Latih kartu', 'Buka kartu yang waktunya diulang.'],
   ]],
   ['Baobei (tutor)', [
@@ -30,7 +30,7 @@ const HELP = [
   ['Kosakata', [
     ['Kartu (ketuk)', 'Lihat arti. Ketuk lagi untuk menutup.'],
     ['Susah / Pas / Gampang', 'Menentukan kapan kartu muncul lagi. Susah muncul sebentar lagi, Gampang jauh lebih lama.'],
-    ['Kartu baru dari Baobei', 'Minta AI menyusun kalimat baru sesuai topik yang kamu butuh.'],
+    ['Kartu baru dari Baobei', 'Minta baobei menyusun kalimat baru sesuai topik yang kamu butuh.'],
   ]],
   ['Latih', [
     ['Dengar', 'Dengar kalimat, pilih artinya.'],

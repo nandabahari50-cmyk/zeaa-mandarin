@@ -52,7 +52,7 @@ function memoriku(doc) {
     const lines = [
       'PROFIL BELAJAR ZEAA (data nyata dari aplikasi, jangan dikarang):',
       `- streak: ${streak.n || 0} hari, kartu tersentuh: ${zhKeys.length}, kuat: ${kuat}, rapuh: ${rapuh.length}, jatuh tempo: ${due}`,
-      `- kartu dari AI yang dia pakai: ${custom.length}`,
+      `- kartu tambahan dari baobei: ${custom.length}`,
     ];
     if (lab) lines.push(`- 7 hari terakhir: ${lab}`);
     if (avg !== null) lines.push(`- rata rata kecocokan ucapan: ${avg}%${nadaAll ? `, nada tepat ${nadaOk}/${nadaAll} suku kata` : ''}`);
