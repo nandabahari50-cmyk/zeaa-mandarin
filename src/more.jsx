@@ -148,7 +148,7 @@ export function Write() {
         <span className="ghost zh" aria-hidden="true">{ch}</span>
         <canvas ref={cv} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up} />
       </div>
-      {info && <p className="mute" style={{ marginTop: 10 }}>Dari: {info.py} — {info.id}</p>}
+      {info && <p className="mute" style={{ marginTop: 10 }}>Dari: {info.py}, {info.id}</p>}
       <div className="row wrap">
         <Speak text={ch} />
         <Speak text={ch} slow />

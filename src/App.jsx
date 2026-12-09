@@ -91,7 +91,7 @@ function Tutor() {
     try {
       const history = next.filter((m) => !m.local && !m.err).map(({ role, content, vn }) => ({ role, content: vn ? '[VN] ' + content : content }))
       const reply = String((await chat(history)) ?? '').trim()
-      put([...next, { role: 'assistant', content: reply || '不好意思，请再说一遍。(Bù hǎoyìsi, qǐng zài shuō yí biàn) — Maaf, tolong ulangi sekali lagi.' }])
+      put([...next, { role: 'assistant', content: reply || '不好意思，请再说一遍。(Bù hǎoyìsi, qǐng zài shuō yí biàn) = Maaf, tolong ulangi sekali lagi.' }])
     } catch {
       put([...next, { role: 'assistant', err: true, content: 'Tidak tersambung ke server. Cek koneksi, lalu kirim ulang.' }])
     }
