@@ -8,6 +8,29 @@ import { Gate, Photo, Speech, Tones } from './extra'
 import { Info, Love, Progress, Write, Heart } from './more'
 import './styles.css'
 
+// diketik pelan pelan setiap kali Beranda dibuka, seperti pesan yang baru datang
+function Typed({ text, speed = 34 }) {
+  const [n, setN] = useState(0)
+  useEffect(() => {
+    setN(0)
+    const halus = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    if (halus) { setN(text.length); return }
+    let i = 0
+    const id = setInterval(() => {
+      i += 1
+      setN(i)
+      if (i >= text.length) clearInterval(id)
+    }, speed)
+    return () => clearInterval(id)
+  }, [text])
+  return (
+    <p className="lead typed">
+      {text.slice(0, n)}
+      {n < text.length && <span className="caret" aria-hidden="true" />}
+    </p>
+  )
+}
+
 function Home({ go }) {
   const d = new Date().getDate()
   const c = cards[d % cards.length]
@@ -28,7 +51,8 @@ function Home({ go }) {
   return (
     <section className="home">
       <h1>Zeaa</h1>
-      <p className="lead">Satu kalimat sehari. Sisanya kebiasaan.</p>
+      <p className="from">from baobei:</p>
+      <Typed text="Belajar pelan² ya, sayang. Sedikit demi sedikit sampai kamu siap mengejar mimpi kamu di China. aku percaya kamu pasti bisa" />
       <p className="note">{pesan}</p>
       <p className="mute stat">{s > 0 ? `${s} hari berturut-turut. ` : 'Mulai streak hari ini. '}{n} kartu menunggu.</p>
       {plan && plan.plan && plan.plan.length > 0 && (

@@ -147,3 +147,10 @@ header{align-items:center}
 /* ---- rencana harian dari AI ---- */
 .plan{margin:6px 0 0;padding-left:18px;color:var(--ink);font-size:14px;line-height:1.5}
 .plan li{margin:2px 0}
+
+/* ---- pesan dari Baobei, diketik pelan pelan ---- */
+.from{margin:10px 0 2px;font-size:11px;letter-spacing:.08em;text-transform:lowercase;color:var(--mute)}
+.typed{min-height:3.4em}
+.caret{display:inline-block;width:2px;height:1em;margin-left:2px;background:var(--wine);vertical-align:-2px;animation:blink 1s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
+@media (prefers-reduced-motion: reduce){.caret{animation:none}}
