@@ -70,6 +70,16 @@ function memoriku(doc) {
 const MAX_TOKENS = Number(process.env.CHAT_MAX_TOKENS || 900);
 const MAKS_PUTARAN = 3;
 
+// parameter kompresi, meniru Hermes: picu di 50% jendela konteks,
+// lindungi beberapa pesan awal, sisakan 20 pesan terakhir utuh
+const KONTEKS = Number(process.env.CHAT_CONTEXT_LIMIT || 128000);
+const AMBANG = Math.floor(KONTEKS * 0.5);
+const LINDUNG_AWAL = 4;   // 2 pasang percakapan pertama
+const LINDUNG_AKHIR = 20; // 10 pasang terakhir
+const MAKS_ARSIP = 400;
+
+const tokenDari = (msgs) => Math.ceil(msgs.reduce((a, m) => a + String(m.content || '').length, 0) / 3.5);
+
 const TOOLS = [
   {
     type: 'function',
@@ -120,6 +130,19 @@ const TOOLS = [
   {
     type: 'function',
     function: {
+      name: 'cari_ingatan',
+      description:
+        'Cari potongan percakapan lama yang sudah diringkas. Pakai kalau Zeaa menyebut hal yang pernah dibahas sebelumnya dan kamu tidak yakin detailnya, misalnya "yang tadi aku bilang apa", "waktu itu aku cerita soal apa", atau nama orang dan tempat dari obrolan lama.',
+      parameters: {
+        type: 'object',
+        properties: { q: { type: 'string', description: 'kata kunci, nama, atau topik yang dicari' } },
+        required: ['q'],
+      },
+    },
+  },
+  {
+    type: 'function',
+    function: {
       name: 'ingat_progres',
       description: 'Baca ulang ringkasan data belajar Zeaa (streak, kartu rapuh, hasil latihan) kalau kamu butuh menyebut angka yang benar.',
       parameters: { type: 'object', properties: {} },
@@ -128,6 +151,8 @@ const TOOLS = [
 ];
 
 // cadangan kalau model sama sekali tidak memanggil tool suara
+export const _test = { cariIngatan, tokenDari };
+
 export function frasaTerakhir(t) {
   const semua = String(t || '').match(/[\u4e00-\u9fff][\u4e00-\u9fff，,；;、。！？…·]*/g) || [];
   if (!semua.length) return '';
@@ -149,6 +174,28 @@ async function ringkasPercakapan(lama, baru) {
     { role: 'user', content: `catatan sebelumnya:\n${lama || '(kosong)'}\n\npercakapan terbaru:\n${baru}` },
   ], false)
   return String(data?.choices?.[0]?.message?.content || '').trim().slice(0, 1400)
+}
+
+// pencarian ingatan lama, mirip session_search di Hermes: arsip mentah
+// yang sudah diringkas tetap bisa digali lagi kalau Zeaa menyebut detail
+function cariIngatan(q, arsip, riwayat) {
+  const kata = String(q || '').toLowerCase().split(/\W+/).filter((w) => w.length > 2);
+  if (!kata.length) return [];
+  const sumber = [
+    ...arsip.map((m) => ({ role: m.role, content: m.content, t: m.t, asal: 'arsip' })),
+    ...riwayat.map((m) => ({ role: m.role, content: m.content, asal: 'sekarang' })),
+  ];
+  const skor = sumber.map((m) => {
+    const t = String(m.content || '').toLowerCase();
+    const s = kata.reduce((a, w) => a + (t.includes(w) ? 1 : 0), 0);
+    return { m, s };
+  }).filter((x) => x.s > 0).sort((a, b) => b.s - a.s).slice(0, 5);
+  return skor.map(({ m }) => ({
+    dari: m.role === 'user' ? 'zeaa' : 'baobei',
+    asal: m.asal,
+    isi: String(m.content).slice(0, 240),
+    kapan: m.t ? new Date(m.t).toISOString().slice(0, 10) : null,
+  }));
 }
 
 async function panggil(messages, pakaiTool = true) {
@@ -185,19 +232,29 @@ export default async function handler(req, res) {
   try { doc = await kvGetAll(); } catch { doc = {} }
   let mem = memoriku(doc);
 
-  // auto compression: percakapan panjang diringkas, sisanya tetap dikirim utuh
+  // auto compression ala Hermes: dipicu perkiraan token, bukan jumlah pesan.
+  // pesan awal dilindungi, 20 pesan terakhir tetap utuh, bagian tengah diringkas
+  // dan versi mentahnya disimpan sebagai arsip supaya masih bisa dicari lagi.
   let catatan = String(doc.ringkas?.teks || '');
+  let arsip = Array.isArray(doc.arsip?.pesan) ? doc.arsip.pesan : [];
   let riwayatPakai = riwayat;
-  if (riwayat.length > 24) {
-    riwayatPakai = riwayat.slice(-10);
+
+  const perluRingkas = tokenDari(riwayat) > AMBANG && riwayat.length > LINDUNG_AKHIR + LINDUNG_AWAL + 2;
+  if (perluRingkas) {
+    const kepala = riwayat.slice(0, LINDUNG_AWAL);
+    const ekor = riwayat.slice(-LINDUNG_AKHIR);
+    const tengah = riwayat.slice(LINDUNG_AWAL, riwayat.length - LINDUNG_AKHIR);
     try {
-      const lama = riwayat.slice(0, riwayat.length - 10)
-        .map((m) => `${m.role === 'user' ? 'zeaa' : 'baobei'}: ${m.content}`)
-        .join('\n').slice(-6000);
-      const baru = await ringkasPercakapan(catatan, lama);
+      const teksTengah = tengah.map((m) => `${m.role === 'user' ? 'zeaa' : 'baobei'}: ${m.content}`).join('\n');
+      const baru = await ringkasPercakapan(catatan, teksTengah.slice(-8000));
       if (baru) {
         catatan = baru;
-        await kvSet('ringkas', { teks: baru, diperbarui: Date.now() }).catch(() => {});
+        riwayatPakai = [...kepala, ...ekor];
+        arsip = [...arsip, ...tengah.map((m) => ({ role: m.role, content: m.content, t: Date.now() }))].slice(-MAKS_ARSIP);
+        await Promise.all([
+          kvSet('ringkas', { teks: baru, diperbarui: Date.now() }).catch(() => {}),
+          kvSet('arsip', { pesan: arsip }).catch(() => {}),
+        ]);
       }
     } catch {}
   }
@@ -223,6 +280,7 @@ export default async function handler(req, res) {
   const suara = [];
   const sumber = [];
   const kartu = [];
+  const hasilCari = [];
   let reply = '';
 
   try {
@@ -269,6 +327,11 @@ export default async function handler(req, res) {
           } else {
             hasil = { ok: false, error: 'data kartu tidak lengkap' };
           }
+        } else if (nama === 'cari_ingatan') {
+          const q = String(args.q || '').trim().slice(0, 80);
+          const ketemu = cariIngatan(q, arsip, riwayat);
+          hasilCari.push(...ketemu);
+          hasil = { ok: true, kueri: q, ketemu: ketemu.length, potongan: ketemu };
         } else if (nama === 'ingat_progres') {
           hasil = { ok: true, ringkasan: mem || 'belum ada data' };
         }

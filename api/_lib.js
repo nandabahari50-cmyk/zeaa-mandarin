@@ -11,7 +11,7 @@ export const KV_TOKEN = process.env.KV_REST_API_TOKEN || process.env.UPSTASH_RED
 // Simpanan lintas device, prioritas: Upstash, lalu gist privat GitHub, lalu tidak ada.
 export const GH_TOKEN = process.env.GH_TOKEN || '';
 export const GH_GIST = process.env.GH_GIST_ID || '';
-export const KV_KEYS = ['chats', 'srs', 'custom', 'streak', 'log', 'plan', 'rapor', 'ringkas'];
+export const KV_KEYS = ['chats', 'srs', 'custom', 'streak', 'log', 'plan', 'rapor', 'ringkas', 'arsip'];
 export const kvBackend = KV_URL && KV_TOKEN ? 'upstash' : GH_TOKEN && GH_GIST ? 'gist' : 'none';
 const GH_FILE = 'zeaa.json';
 
