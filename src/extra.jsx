@@ -1,7 +1,7 @@
 import { useMemo, useRef, useState } from 'react'
 import Speak from './Speak'
 import { stt, vision } from './api'
-import { judge, toneName } from './tone'
+import { judge, toneName, tones } from './tone'
 import { b64, useMic } from './Rec'
 import { addCards, allCards, bump, parse, sync, touch } from './store'
 
@@ -28,30 +28,67 @@ export function Gate({ onDone }) {
   )
 }
 
-const SETS = [
-  [['mā', '妈', 'ibu'], ['má', '麻', 'rami'], ['mǎ', '马', 'kuda'], ['mà', '骂', 'memarahi']],
-  [['shī', '诗', 'puisi'], ['shí', '十', 'sepuluh'], ['shǐ', '史', 'sejarah'], ['shì', '是', 'adalah']],
-]
 const rnd = (n) => Math.floor(Math.random() * n)
+const VOW = 'aeiouüāáǎàēéěèīíǐìōóǒòūúǔùǖǘǚǜ'
+const SYL = new RegExp(`[^${VOW}]*[${VOW}]+(?:ng|n|r)?`, 'gi')
+const NADA = { 1: 'datar', 2: 'naik', 3: 'turun lalu naik', 4: 'turun' }
+
+// Soal nada diambil dari kartu yang dia pelajari, bukan daftar tetap.
+// Jadi jumlahnya ikut bertambah setiap kali ada kartu baru dari AI.
+function buatSoal() {
+  const deck = allCards().filter((c) => /[āáǎàēéěèīíǐìōóǒòūúǔùǖǘǚǜ]/.test(c.py || ''))
+  if (!deck.length) return null
+  const c = deck[rnd(deck.length)]
+  const syls = (String(c.py).match(SYL) || []).filter((x) => /[${VOW}]/i.test(x) || true)
+  const ts = tones(c.py)
+  const kandidat = syls.map((x, i) => ({ x, t: ts[i] || 5 })).filter((o) => o.t >= 1 && o.t <= 4)
+  if (!kandidat.length) return null
+  const pick = kandidat[rnd(kandidat.length)]
+  return { c, syl: pick.x, tone: pick.t, py: c.py, zh: c.zh }
+}
 
 export function Tones() {
-  const pick = () => ({ s: SETS[rnd(SETS.length)], i: rnd(4) })
-  const [q, setQ] = useState(pick)
+  const [q, setQ] = useState(() => buatSoal())
   const [a, setA] = useState(null)
   const done = a !== null
+
+  if (!q) return (
+    <section className="cards">
+      <p className="lead">Belum ada kartu untuk soal nada.</p>
+      <p className="mute">Tambah kartu dulu di tab Kosakata, lalu kembali ke sini.</p>
+    </section>
+  )
+
+  const jawab = (t) => {
+    if (done) return
+    setA(t)
+    bump('tones', t === q.tone, { zh: q.zh })
+    touch()
+  }
+
   return (
     <section className="cards">
-      <p className="lead">Dengarkan, lalu pilih nadanya.</p>
-      <div className="row"><Speak text={q.s[q.i][1]} /></div>
+      <p className="mute">Nada suku kata mana yang kamu dengar?</p>
+      <div className="card" style={{ cursor: 'default' }}>
+        <p className="zh">{q.zh}</p>
+        <p className="py">{q.py}</p>
+      </div>
+      <div className="row">
+        <Speak text={q.zh} />
+        <Speak text={q.zh} slow />
+      </div>
       <div className="opts">
-        {q.s.map((x, i) => (
-          <button key={x[0]} className={'opt' + (done ? (i === q.i ? ' ok' : i === a ? ' bad' : '') : '')}
-            onClick={() => { if (!done) { setA(i); bump('tones', i === q.i, { zh: q.s[q.i][1] }); touch() } }}>{x[0]}, {x[2]}</button>
+        {[1, 2, 3, 4].map((t) => (
+          <button key={t} className={'opt' + (done ? (t === q.tone ? ' ok' : t === a ? ' bad' : '') : '')}
+            onClick={() => jawab(t)}>{NADA[t]}</button>
         ))}
       </div>
       {done && <>
-        <p className="zh big">{q.s[q.i][1]}</p>
-        <div className="row"><button className="btn" onClick={() => { setA(null); setQ(pick()) }}>Berikutnya</button></div>
+        <p className="note">
+          {a === q.tone ? 'Tepat. ' : 'Belum tepat. '}
+          Suku kata <b>{q.syl}</b> itu nada {q.tone}, {NADA[q.tone]}.
+        </p>
+        <div className="row"><button className="btn" onClick={() => { setA(null); setQ(buatSoal()) }}>Berikutnya</button></div>
       </>}
     </section>
   )

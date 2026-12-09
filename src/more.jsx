@@ -151,6 +151,7 @@ export function Write() {
       {info && <p className="mute" style={{ marginTop: 10 }}>Dari: {info.py} — {info.id}</p>}
       <div className="row wrap">
         <Speak text={ch} />
+        <Speak text={ch} slow />
         <button className="btn ghost" onClick={undo} disabled={!ada} aria-label="Batalkan coretan terakhir">↶ Undo</button>
         <button className="btn ghost" onClick={clear} disabled={!ada} aria-label="Hapus semua coretan">Hapus</button>
         <button className="btn ghost" onClick={() => next(false)}>Susah</button>

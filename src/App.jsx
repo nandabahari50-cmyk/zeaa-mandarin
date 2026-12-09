@@ -25,6 +25,7 @@ function Home({ go }) {
         <p className="py">{c.py}</p>
         <p>{c.id}</p>
         <Speak text={c.zh} />
+        <Speak text={c.zh} slow />
       </div>
       <div className="row">
         <button className="btn" onClick={() => go('tutor')}>Ngobrol dengan Baobei</button>
@@ -187,6 +188,7 @@ function Cards() {
       </div>
       <div className="row">
         <Speak text={c.zh} />
+        <Speak text={c.zh} slow />
         {open && <>
           <button className="btn ghost" onClick={() => rate(0)}>Susah</button>
           <button className="btn ghost" onClick={() => rate(1)}>Pas</button>
@@ -213,7 +215,7 @@ function Listen() {
     <section className="cards">
       <p className="mute">Skor {sc[0]} dari {sc[1]}</p>
       <p className="lead">Dengarkan, lalu pilih artinya.</p>
-      <div className="row"><Speak text={q.a.zh} /></div>
+      <div className="row"><Speak text={q.a.zh} /><Speak text={q.a.zh} slow /></div>
       <div className="opts">
         {q.o.map((x) => (
           <button key={x.zh} className={'opt' + (pick ? (x === q.a ? ' ok' : x === pick ? ' bad' : '') : '')} onClick={() => choose(x)}>{x.id}</button>
