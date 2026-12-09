@@ -211,13 +211,18 @@ export default async function handler(req, res) {
 
     // periksa argumen tool: kalau teks cuma potongan dari kalimat yang ditampilkan
     // di balasan (misal 你呢 dari 我很好，谢谢，你呢), pakai kalimat penuh itu
-    const diajar = (() => {
-      const m = [...reply.matchAll(/([\u4e00-\u9fff][\u4e00-\u9fff，、。！？…·]*)\s*[（(]/g)];
-      return m.length ? m[m.length - 1][1].replace(/[，、。！？…·\s]+$/, '').trim() : '';
-    })();
+    const semuaFrasa = [...reply.matchAll(/[\u4e00-\u9fff][\u4e00-\u9fff，、。！？…·]*/g)]
+      .map((m) => m[0].replace(/[，、。！？…·\s]+$/, '').trim())
+      .filter((x) => x.length > 1);
     for (const s of suara) {
-      const t = String(s.teks || '');
-      if (diajar && t && diajar !== t && diajar.includes(t)) s.teks = diajar;
+      const t = String(s.teks || '').trim();
+      if (!t) continue;
+      // kalau teks cuma ekor dari kalimat yang lebih panjang di balasan,
+      // pakai kalimat penuh itu. contoh: 你呢 -> 我很好，谢谢，你呢
+      const kandidat = semuaFrasa
+        .filter((f) => f.length > t.length && f.endsWith(t))
+        .sort((a, b) => b.length - a.length);
+      if (kandidat.length) s.teks = kandidat[0];
     }
 
     const uniq = [];
