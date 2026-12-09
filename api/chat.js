@@ -76,7 +76,7 @@ const TOOLS = [
     function: {
       name: 'kirim_suara',
       description:
-        'Kirim pesan suara Mandarin ke chat. Panggil ini setiap kali Zeaa minta dikirimi suara, minta dibacakan, atau minta contoh pengucapan. Isi teks adalah SALINAN PERSIS kalimat Mandarin yang harus dibacakan, lengkap dari kata pertama sampai terakhir, tanpa dipotong dan tanpa menggabung dua kalimat.',
+        'Kirim pesan suara Mandarin ke chat. Panggil ini setiap kali Zeaa minta dikirimi suara, minta dibacakan, atau minta contoh pengucapan. teks WAJIB salinan persis KALIMAT LENGKAP yang kamu tampilkan untuk dia tiru, dari kata pertama sampai terakhir. kalau kamu menampilkan 我很好，谢谢，你呢 maka teks harus 我很好，谢谢，你呢, bukan hanya kata yang baru ditambahkan. jangan menggabung dua kalimat berbeda.',
       parameters: {
         type: 'object',
         properties: {
