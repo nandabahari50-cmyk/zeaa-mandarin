@@ -8,7 +8,7 @@
 // tanpa plan berbayar jalur 1 nggak pernah kepakai. fallback-nya yang jalan.
 
 const EL_KEY = process.env.ELEVENLABS_API_KEY || '';
-const EL_VOICE = process.env.ELEVENLABS_VOICE_ID || '21m00Tcm4TlvDq8ikWAM';
+const EL_VOICE = process.env.ELEVENLABS_VOICE_ID || 'Xb7hH8MSUJpSbSDYk0k2';
 const EL_MODEL = process.env.ELEVENLABS_MODEL || 'eleven_multilingual_v2';
 
 async function viaElevenLabs(text) {
