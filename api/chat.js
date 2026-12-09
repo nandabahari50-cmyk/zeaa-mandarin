@@ -214,36 +214,38 @@ export default async function handler(req, res) {
     const semuaFrasa = [...reply.matchAll(/[\u4e00-\u9fff][\u4e00-\u9fff，,；;、。！？…·]*/g)]
       .map((m) => m[0].replace(/[，,；;、。！？…·\s]+$/, '').trim())
       .filter((x) => x.length > 1);
+    // kalau model lupa memanggil tool padahal Zeaa jelas minta suara
+    if (!suara.length) {
+      const tanyaSuara = /(suara|voice|vn|bacain|ucapkan|dengerin)/i.test(String(riwayat[riwayat.length - 1]?.content || ''));
+      const cadangan = frasaTerakhir(reply);
+      if (tanyaSuara && cadangan) suara.push({ teks: cadangan, lambat: false });
+    }
+
+    // kalimat yang diberi keterangan pinyin di balasan = yang benar benar diajarkan
+    const diajar = (() => {
+      const m = [...reply.matchAll(/([\u4e00-\u9fff][\u4e00-\u9fff，,；;、。！？…·]*)\s*[（(]/g)];
+      return m.length ? m[m.length - 1][1].replace(/[，,；;、。！？…·\s]+$/, '').trim() : '';
+    })();
+
+    // semua teks suara, termasuk yang dari cadangan, lewat pemeriksaan yang sama
     for (const s of suara) {
       const t = String(s.teks || '').trim();
       if (!t) continue;
-      // kalau teks cuma ekor dari kalimat yang lebih panjang di balasan,
-      // pakai kalimat penuh itu. contoh: 你呢 -> 我很好，谢谢，你呢
       const kandidat = semuaFrasa
         .filter((f) => f.length > t.length && (f.endsWith(t) || f.includes(t)))
         .sort((a, b) => b.length - a.length);
-      // kalimat yang diberi keterangan pinyin di balasan = yang benar benar diajarkan
-      const diajar = (() => {
-        const m = [...reply.matchAll(/([\u4e00-\u9fff][\u4e00-\u9fff，,；;、。！？…·]*)\s*[（(]/g)];
-        return m.length ? m[m.length - 1][1].replace(/[，,；;、。！？…·\s]+$/, '').trim() : '';
-      })();
       if (diajar && diajar.length > t.length && diajar.includes(t)) s.teks = diajar;
       else if (kandidat.length) s.teks = kandidat[0];
     }
 
     const uniq = [];
     const sudah = new Set();
-    for (const s of suara) if (!sudah.has(s.teks)) { sudah.add(s.teks); uniq.push(s) }
+    for (const s of suara) if (s.teks && !sudah.has(s.teks)) { sudah.add(s.teks); uniq.push(s) }
 
     const sum = [];
     const urlSudah = new Set();
     for (const s of sumber) if (!urlSudah.has(s.url)) { urlSudah.add(s.url); sum.push({ judul: s.judul, url: s.url }) }
 
-    if (!uniq.length) {
-      const tanyaSuara = /(suara|voice|vn|bacain|ucapkan|dengerin)/i.test(String(riwayat[riwayat.length - 1]?.content || ''));
-      const cadangan = frasaTerakhir(reply);
-      if (tanyaSuara && cadangan) uniq.push({ teks: cadangan, lambat: false });
-    }
 
     return res.status(200).json({
       reply,
