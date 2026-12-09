@@ -152,8 +152,13 @@ export default async function handler(req, res) {
     const sayMatch = /\[\[SAY:\s*([^\]]+?)\s*\]\]/i.exec(reply);
     // marka SAY dipakai kalau ada, tapi isinya tetap dipangkas ke frasa terakhir
     // supaya kalimat lama yang ikut tertulis tidak dibacakan
-    const sayKotor = sayMatch ? sayMatch[1].trim() : frasaTerakhir(reply);
-    const say = (frasaTerakhir(sayKotor) || sayKotor).slice(0, 120);
+    // dua kandidat: yang ditandai model, dan frasa Mandarin paling akhir di balasan.
+    // model kadang cuma menandai satu kata ("你呢") padahal targetnya satu kalimat,
+    // jadi ambil kandidat dengan jumlah huruf Mandarin terbanyak.
+    const dariMarka = frasaTerakhir(sayMatch ? sayMatch[1] : '');
+    const dariBalasan = frasaTerakhir(reply);
+    const jumlah = (x) => (String(x).match(/[\u4e00-\u9fff]/g) || []).length;
+    const say = (jumlah(dariBalasan) > jumlah(dariMarka) ? dariBalasan : dariMarka || dariBalasan).slice(0, 120);
     // marka SAY: kalau frasanya sudah tertulis sebelumnya, marka dibuang saja.
     // kalau belum (model menaruh marka di baris sendiri), frasa dimunculkan.
     reply = reply.replace(/\[\[SAY:\s*([^\]]+?)\s*\]\]/gi, (m, p1, off, whole) => {
