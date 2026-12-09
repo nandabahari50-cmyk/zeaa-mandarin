@@ -112,7 +112,20 @@ function Tutor() {
   const end = useRef(null)
   const cur = chats.find((c) => c.id === id)
   const msgs = cur?.m ?? FRESH
-  useEffect(() => { save('chats', chats.map((c) => ({ ...c, m: (c.m || []).map(({ url, audio, foto, ...r }) => r) }))) }, [chats])
+  useEffect(() => {
+    const ringan = chats.map((c) => ({ ...c, m: (c.m || []).map(({ url, audio, ...r }) => r) }))
+    let json = JSON.stringify(ringan)
+    if (json.length > 380000) {
+      // penyimpanan terbatas: foto di chat lama dilepas satu per satu, teksnya tetap
+      const salinan = JSON.parse(json)
+      for (let i = salinan.length - 1; i >= 0 && JSON.stringify(salinan).length > 300000; i--) {
+        salinan[i].m = salinan[i].m.map((m) => (m.foto && m.foto.length ? { ...m, foto: [] } : m))
+      }
+      save('chats', salinan)
+      return
+    }
+    save('chats', ringan)
+  }, [chats])
   useEffect(() => { end.current?.scrollIntoView({ behavior: 'smooth' }) }, [msgs, busy])
 
   const put = (m) => setChats((cs) =>
@@ -128,7 +141,7 @@ function Tutor() {
     if ((!t && !foto.length) || busy) return
 
     setBusy(true); setText(''); setLampiran([]); touch()
-    const urls = foto.map((f) => f.url)
+    const urls = foto.map((f) => f.thumb || f.url)
     const pesanUser = { role: 'user', content: t || 'lihat foto ini', ...(urls.length ? { foto: urls } : {}), ...vn }
     put([...msgs, pesanUser])
 
@@ -185,8 +198,13 @@ function Tutor() {
   const [lampiran, setLampiran] = useState([])
   function tambahFoto(files) {
     const daftar = [...files].slice(0, 4 - lampiran.length)
-    const baru = daftar.map((f) => ({ id: Math.random().toString(36).slice(2), file: f, url: URL.createObjectURL(f) }))
-    setLampiran((l) => [...l, ...baru].slice(0, 4))
+    for (const f of daftar) {
+      const id = Math.random().toString(36).slice(2)
+      setLampiran((l) => [...l, { id, file: f, url: URL.createObjectURL(f), thumb: '' }].slice(0, 4))
+      thumbData(f)
+        .then((thumb) => setLampiran((l) => l.map((x) => (x.id === id ? { ...x, thumb } : x))))
+        .catch(() => {})
+    }
   }
   function buangFoto(id) {
     setLampiran((l) => l.filter((x) => x.id !== id))
@@ -447,6 +465,14 @@ const I = {
   info: ic(<><circle cx="12" cy="12" r="9" /><path d="M12 11v6M12 7.5v.01" /></>),
   up: ic(<path d="M12 19V5M6 11l6-6 6 6" />),
 }
+// thumbnail kecil yang ikut tersimpan, biar foto tetap muncul setelah refresh
+async function thumbData(file, maks = 420, kualitas = 0.62) {
+  let kerja = file
+  try { kerja = (await keJpeg(file)).file } catch {}
+  const b64 = await kecilkan(kerja, maks, kualitas)
+  return 'data:image/jpeg;base64,' + b64
+}
+
 // baca 64 byte pertama, jangan percaya ekstensi (cara hermes): heic dari iphone sering dinamai .jpg
 async function jenisAsli(file) {
   const b = new Uint8Array(await file.slice(0, 64).arrayBuffer())
