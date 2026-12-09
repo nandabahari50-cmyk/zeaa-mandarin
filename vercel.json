@@ -5,7 +5,10 @@
   "outputDirectory": "dist",
   "functions": {
     "api/*.js": {
-      "maxDuration": 60
+      "maxDuration": 120
     }
-  }
+  },
+  "rewrites": [
+    { "source": "/api/kv/:key", "destination": "/api/kv?k=:key" }
+  ]
 }

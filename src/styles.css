@@ -47,3 +47,31 @@ nav button.on{color:var(--wine);font-weight:600;box-shadow:inset 0 2px 0 var(--w
 .card{flex:1;max-height:360px;margin:16px 0 0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;text-align:center;padding:28px;background:var(--surface);border:1px solid var(--line);border-radius:28px 28px 28px 6px;cursor:pointer}
 .card .zh{font-size:38px;line-height:1.3}
 .meaning{font-weight:500}
+
+nav button{font-size:14px}
+.note{margin-top:22px;font-style:italic}
+.stat{margin-top:8px}
+.bar{display:flex;gap:8px;padding:8px 16px 0}
+.bar select{flex:1;min-width:0;background:var(--surface);border:1px solid var(--petal);border-radius:999px;padding:8px 12px;font:inherit;color:inherit}
+.bar .btn{padding:8px 14px;font-size:14px}
+.acts{display:flex;gap:8px;flex-wrap:wrap}
+.cards .lead{max-width:none;margin-top:8px}
+.opts{display:flex;flex-direction:column;gap:10px;margin:22px 0}
+.opt{text-align:left;padding:14px 18px;border:1px solid var(--petal);border-radius:16px;background:var(--surface)}
+.opt.ok{background:var(--wine);color:#fff;border-color:var(--wine)}
+.opt.bad{border-color:var(--mute);color:var(--mute);text-decoration:line-through}
+.zh.big{font-size:32px}
+.list{display:flex;flex-direction:column;gap:10px;margin-top:20px;overflow:auto}
+.list button{display:flex;flex-direction:column;gap:2px;text-align:left;padding:14px 18px;border:1px solid var(--line);border-radius:16px;background:var(--surface)}
+.list .zh{color:var(--wine);font-size:18px}
+.sheet{flex:1;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:20px;padding:28px;text-align:center;background:#fff;cursor:pointer}
+.sheet .zh{font-size:clamp(40px,13vw,64px);line-height:1.4;color:#111}
+
+.composer input{flex:1;min-width:0;background:var(--surface);border:1px solid var(--petal);border-radius:18px;padding:11px 14px;font-size:16px}
+.cards{overflow:auto}
+.seg .btn{flex:1;padding:8px 0;font-size:14px}
+.seg .btn.on{background:var(--wine);color:#fff;border-color:var(--wine)}
+.photo{margin-bottom:22px}
+.photo .msg{margin-top:14px;max-width:100%}
+
+.vn{width:100%;height:36px;margin-top:6px}

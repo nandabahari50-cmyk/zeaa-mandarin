@@ -1,0 +1,60 @@
+import { pull, push } from './api'
+import { cards } from './data'
+const D = 864e5
+const STEPS = [0.003, 1, 3, 7, 14, 30] // hari; langkah 0 = ulang sekitar 5 menit lagi
+const day = (t = Date.now()) => new Date(t).toLocaleDateString('sv')
+
+export const load = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d } catch { return d } }
+const KEYS = ['chats', 'srs', 'custom', 'streak'] // ikut disimpan di database server
+const timers = {}
+export const save = (k, v) => {
+  try { localStorage.setItem(k, JSON.stringify(v)) } catch {}
+  if (KEYS.includes(k)) { clearTimeout(timers[k]); timers[k] = setTimeout(() => push(k, v).catch(() => {}), 800) }
+}
+
+export const allCards = () => {
+  const c = load('custom', [])
+  return [...cards, ...c.filter((x) => !cards.some((y) => y.zh === x.zh))]
+}
+export function addCards(list) {
+  const have = allCards()
+  const fresh = list.filter((x, i) => !have.some((y) => y.zh === x.zh) && list.findIndex((y) => y.zh === x.zh) === i)
+  save('custom', [...load('custom', []), ...fresh])
+}
+export function grade(zh, g) { // g: 0 susah, 1 pas, 2 gampang
+  const p = load('srs', {})
+  const s = p[zh]?.step ?? 0
+  const n = g === 0 ? 0 : g === 1 ? Math.max(s, 1) : Math.min(s + 1, 5)
+  p[zh] = { step: n, due: Date.now() + STEPS[n] * D }
+  save('srs', p); touch()
+  return p
+}
+export const dueCards = (p) =>
+  allCards().filter((c) => (p[c.zh]?.due ?? 0) <= Date.now()).sort((a, b) => (p[a.zh]?.due ?? 0) - (p[b.zh]?.due ?? 0))
+
+export function touch() {
+  const s = load('streak', { last: '', n: 0 })
+  if (s.last === day()) return
+  save('streak', { last: day(), n: s.last === day(Date.now() - D) ? s.n + 1 : 1 })
+}
+export function streak() {
+  const s = load('streak', { last: '', n: 0 })
+  return s.last === day() || s.last === day(Date.now() - D) ? s.n : 0
+}
+
+// Ambil baris "汉字 (pinyin) — arti" dari balasan Bao Bao.
+export const parse = (t) =>
+  [...t.matchAll(/([\u4e00-\u9fff，。？！、]+)\s*[（(]([^)）]+)[)）]\s*[—–-]+\s*([^\n]+)/g)]
+    .map((m) => ({ zh: m[1].trim(), py: m[2].trim(), id: m[3].trim() }))
+
+// Saat buka app: data server menang; kalau server belum punya, data lokal diunggah.
+export async function sync() {
+  try {
+    const s = await pull()
+    for (const k of KEYS) {
+      if (k in s) localStorage.setItem(k, JSON.stringify(s[k]))
+      else if (localStorage.getItem(k)) push(k, load(k, null)).catch(() => {})
+    }
+    return 'ok'
+  } catch (e) { return e.message === 'auth' ? 'auth' : 'offline' }
+}

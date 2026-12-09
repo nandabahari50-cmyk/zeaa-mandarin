@@ -15,5 +15,26 @@ export const cards = [
 export const starters = [
   'Latihan perkenalan di kantor',
   'Roleplay pesan makanan',
-  'Ajari aku sapaan sehari-hari',
+  'Roleplay naik DiDi',
+  'Roleplay di rumah sakit',
+  'Roleplay buka rekening bank',
+  'Ajari aku pakai WeChat dan Alipay',
+  'Latihan ucapan: kasih kalimat, aku VN',
+]
+
+// Pesan harian di Beranda. Ganti dengan tulisanmu sendiri, makin personal makin bagus.
+export const notes = [
+  'Satu kalimat hari ini sudah cukup. Aku bangga sama kamu.',
+  'Salah ucap itu wajar. Yang penting kamu berani coba.',
+  'Kamu pasti bisa. Kabari aku kalau ada yang bikin bingung.',
+]
+
+// Layar "Tunjuk": ditunjukkan ke orang lain saat belum lancar bicara.
+export const show = [
+  { zh: '请带我去这个地址。', py: 'Qǐng dài wǒ qù zhège dìzhǐ.', id: 'Tolong antar aku ke alamat ini.' },
+  { zh: '请叫一辆出租车。', py: 'Qǐng jiào yí liàng chūzūchē.', id: 'Tolong panggilkan taksi.' },
+  { zh: '我需要医生。', py: 'Wǒ xūyào yīshēng.', id: 'Aku butuh dokter.' },
+  { zh: '请帮我一下。', py: 'Qǐng bāng wǒ yíxià.', id: 'Tolong bantu aku.' },
+  { zh: '我的手机没电了，可以借充电器吗？', py: 'Wǒ de shǒujī méi diàn le, kěyǐ jiè chōngdiànqì ma?', id: 'HP-ku mati, boleh pinjam charger?' },
+  { zh: '我是外国人，请说慢一点。', py: 'Wǒ shì wàiguórén, qǐng shuō màn yìdiǎn.', id: 'Aku orang asing, tolong bicara pelan.' },
 ]
