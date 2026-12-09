@@ -30,6 +30,9 @@ function Home({ go }) {
         <button className="btn" onClick={() => go('tutor')}>Ngobrol dengan Bao Bao</button>
         <button className="btn ghost" onClick={() => go('cards')}>Latih kartu</button>
       </div>
+      <p className="mute" style={{ fontSize: 10, opacity: 0.45, marginTop: 14 }}>
+        versi {typeof __BUILD__ === 'undefined' ? 'dev' : __BUILD__}
+      </p>
       <Love />
     </section>
   )
