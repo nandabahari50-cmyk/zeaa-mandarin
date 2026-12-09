@@ -46,7 +46,7 @@ export function Tones() {
       <div className="opts">
         {q.s.map((x, i) => (
           <button key={x[0]} className={'opt' + (done ? (i === q.i ? ' ok' : i === a ? ' bad' : '') : '')}
-            onClick={() => { if (!done) { setA(i); bump('tones', i === q.i); touch() } }}>{x[0]}, {x[2]}</button>
+            onClick={() => { if (!done) { setA(i); bump('tones', i === q.i, { zh: q.s[q.i][1] }); touch() } }}>{x[0]}, {x[2]}</button>
         ))}
       </div>
       {done && <>
@@ -81,7 +81,8 @@ export function Speech() {
       const t = han(c.zh)
       const clean = (h || '').trim()
       setR({ h: clean, s: clean ? Math.round((100 * lcs(t, han(clean))) / t.length) : -1, tone: tn })
-      bump('speech', clean && Math.round((100 * lcs(t, han(clean))) / t.length) >= 80); touch()
+      const pct = clean ? Math.round((100 * lcs(t, han(clean))) / t.length) : 0
+      bump('speech', pct >= 80, { zh: c.zh, pct, nada: tn ? tn.n + '/' + tn.total : null }); touch()
     } catch { setR({ h: '', s: -1 }) }
     setBusy(false)
   }, () => setR({ h: '', s: -2 }))

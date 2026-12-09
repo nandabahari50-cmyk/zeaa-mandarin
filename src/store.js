@@ -5,7 +5,7 @@ const STEPS = [0.003, 1, 3, 7, 14, 30] // hari; langkah 0 = ulang sekitar 5 meni
 const day = (t = Date.now()) => new Date(t).toLocaleDateString('sv')
 
 export const load = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d } catch { return d } }
-const KEYS = ['chats', 'srs', 'custom', 'streak'] // ikut disimpan di database server
+const KEYS = ['chats', 'srs', 'custom', 'streak', 'log'] // ikut disimpan di server
 const timers = {}
 export const save = (k, v) => {
   try { localStorage.setItem(k, JSON.stringify(v)) } catch {}
@@ -27,6 +27,7 @@ export function grade(zh, g) { // g: 0 susah, 1 pas, 2 gampang
   const n = g === 0 ? 0 : g === 1 ? Math.max(s, 1) : Math.min(s + 1, 5)
   p[zh] = { step: n, due: Date.now() + STEPS[n] * D }
   save('srs', p); touch()
+  logEvent('kartu', { zh, g, ok: g > 0 ? 1 : 0 })
   return p
 }
 export const dueCards = (p) =>
@@ -42,12 +43,21 @@ export function touch() {
   save('streak', { ...s, last: day(), n, log: out })
 }
 // catat hasil latihan: kind = listen | tones | speech | write, ok = benar atau tidak
-export function bump(kind, ok) {
+export function bump(kind, ok, extra = {}) {
   const s = load('streak', { last: '', n: 0 })
   const q = { ...(s.q || {}) }
   const [r, t] = q[kind] || [0, 0]
   q[kind] = [r + (ok ? 1 : 0), t + 1]
   save('streak', { ...s, q })
+  logEvent(kind, { ok: ok ? 1 : 0, ...extra })
+}
+
+// Jejak aktivitas mentah, dipakai AI sebagai memory supaya dia tahu
+// apa yang dikerjakan Zeaa di semua tab, bukan cuma jumlah benar.
+export function logEvent(kind, data = {}) {
+  const arr = load('log', [])
+  arr.push({ t: Date.now(), k: kind, ...data })
+  save('log', arr.slice(-300))
 }
 export const stats = () => load('streak', { last: '', n: 0 })
 export function streak() {

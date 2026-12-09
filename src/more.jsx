@@ -82,7 +82,7 @@ export function Write() {
   const move = (e) => { if (!pen.current) return; const g = cv.current.getContext('2d'); g.lineTo(...pos(e)); g.stroke() }
   const up = () => { if (pen.current) setN((x) => x + 1); pen.current = false }
   const clear = () => { const c = cv.current; c.getContext('2d').clearRect(0, 0, c.width, c.height) }
-  const next = (ok) => { if (ok !== undefined) { bump('write', ok); touch() } setCh(deck[Math.floor(Math.random() * deck.length)]); setN(0) }
+  const next = (ok) => { if (ok !== undefined) { bump('write', ok, { zh: ch.zh }); touch() } setCh(deck[Math.floor(Math.random() * deck.length)]); setN(0) }
   return (
     <section className="cards">
       <p className="lead">Jiplak hanzi ini dengan jarimu.</p>

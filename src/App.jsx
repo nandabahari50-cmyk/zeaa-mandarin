@@ -205,7 +205,7 @@ function Listen() {
   const [q, setQ] = useState(make)
   const [pick, setPick] = useState(null)
   const [sc, setSc] = useState([0, 0])
-  const choose = (x) => { if (pick) return; setPick(x); setSc(([r, t]) => [r + (x === q.a), t + 1]); bump('listen', x === q.a); touch() }
+  const choose = (x) => { if (pick) return; setPick(x); setSc(([r, t]) => [r + (x === q.a), t + 1]); bump('listen', x === q.a, { zh: q.a.zh }); touch() }
   return (
     <section className="cards">
       <p className="mute">Skor {sc[0]} dari {sc[1]}</p>

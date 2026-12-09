@@ -2,38 +2,70 @@
 import { SYSTEM_PROMPT } from '../server/system-prompt.js';
 import { guard, body, kvGetAll, CHAT_BASE, CHAT_KEY, CHAT_MODEL } from './_lib.js';
 
-// Ringkasan kondisi belajar Zeaa, diambil dari data yang tersimpan (srs, streak,
-// latihan, riwayat chat). Ini yang bikin Bao Bao terasa ingat, bukan cuma sopan.
+// Ringkasan kondisi belajar Zeaa, dirangkum dari semua tab:
+// kartu (srs), latihan (listen/tones/speech/write), streak, dan jejak aktivitas.
+// Ini yang bikin Bao Bao terasa ingat, bukan cuma sopan.
+const NAMA = { listen: 'dengar', tones: 'nada', speech: 'ucap', write: 'tulis', kartu: 'kartu' };
+
 function memoriku(doc) {
   try {
     const srs = doc.srs && typeof doc.srs === 'object' ? doc.srs : {};
     const custom = Array.isArray(doc.custom) ? doc.custom : [];
     const streak = doc.streak && typeof doc.streak === 'object' ? doc.streak : {};
     const chats = Array.isArray(doc.chats) ? doc.chats : [];
+    const log = Array.isArray(doc.log) ? doc.log : [];
 
-    const zh = Object.keys(srs);
+    const now = Date.now();
+    const D = 864e5;
+    const zhKeys = Object.keys(srs);
     const step = (k) => srs[k]?.step ?? 0;
-    const hafal = zh.filter((k) => step(k) >= 3).length;
-    const rapuh = zh.filter((k) => step(k) === 0);
-    const due = zh.filter((k) => (srs[k]?.due ?? 0) <= Date.now()).length;
+    const kuat = zhKeys.filter((k) => step(k) >= 3).length;
+    const rapuh = zhKeys.filter((k) => step(k) === 0);
+    const due = zhKeys.filter((k) => (srs[k]?.due ?? 0) <= now).length;
 
-    const q = streak.q || {};
-    const lab = Object.entries(q)
-      .map(([k, v]) => `${k} ${Array.isArray(v) ? v[0] + '/' + v[1] : '?'}`)
+    // aktivitas 7 hari terakhir per jenis latihan
+    const week = log.filter((e) => now - (e.t || 0) <= 7 * D);
+    const per = {};
+    for (const e of week) {
+      const k = NAMA[e.k] || e.k;
+      per[k] = per[k] || { ok: 0, n: 0 };
+      per[k].n += 1;
+      if (e.ok) per[k].ok += 1;
+    }
+    const lab = Object.entries(per)
+      .map(([k, v]) => `${k} ${v.ok}/${v.n}`)
       .join(', ');
 
-    const topik = chats.slice(0, 3).map((c) => String(c?.t || '').slice(0, 40)).filter(Boolean).join(' | ');
+    // kartu yang paling sering gagal, dari data mentah
+    const gagal = {};
+    for (const e of log) {
+      if (!e.zh || e.ok) continue;
+      if (now - (e.t || 0) > 14 * D) continue;
+      gagal[e.zh] = (gagal[e.zh] || 0) + 1;
+    }
+    const sering = Object.entries(gagal).sort((a, b) => b[1] - a[1]).slice(0, 5);
+
+    // ucapan: rata rata kecocokan dan ketepatan nada
+    const sp = week.filter((e) => e.k === 'speech' && typeof e.pct === 'number');
+    const avg = sp.length ? Math.round(sp.reduce((a, b) => a + b.pct, 0) / sp.length) : null;
+    const nada = sp.map((e) => (e.nada ? e.nada.split('/').map(Number) : null)).filter(Boolean);
+    const nadaOk = nada.reduce((a, b) => a + b[0], 0);
+    const nadaAll = nada.reduce((a, b) => a + b[1], 0);
+
+    const topik = chats.slice(0, 3).map((c) => String(c?.t || '').slice(0, 40)).filter(Boolean);
 
     const lines = [
-      'PROFIL BELAJAR ZEAA (data nyata dari aplikasi, bukan tebakan):',
-      `- streak: ${streak.n || 0} hari`,
-      `- kartu tersentuh: ${zh.length}, sudah kuat: ${hafal}, masih rapuh: ${rapuh.length}, jatuh tempo sekarang: ${due}`,
-      `- kartu buatan AI yang dia pakai: ${custom.length}`,
+      'PROFIL BELAJAR ZEAA (data nyata dari aplikasi, jangan dikarang):',
+      `- streak: ${streak.n || 0} hari, kartu tersentuh: ${zhKeys.length}, kuat: ${kuat}, rapuh: ${rapuh.length}, jatuh tempo: ${due}`,
+      `- kartu dari AI yang dia pakai: ${custom.length}`,
     ];
+    if (lab) lines.push(`- 7 hari terakhir: ${lab}`);
+    if (avg !== null) lines.push(`- rata rata kecocokan ucapan: ${avg}%${nadaAll ? `, nada tepat ${nadaOk}/${nadaAll} suku kata` : ''}`);
     if (rapuh.length) lines.push(`- paling sering lupa: ${rapuh.slice(0, 6).join(' | ')}`);
-    if (lab) lines.push(`- hasil latihan: ${lab}`);
-    if (topik) lines.push(`- topik chat terakhir: ${topik}`);
-    lines.push('Pakai data ini: ulangi yang masih rapuh, jangan jelaskan ulang yang sudah kuat, sesekali sebut progresnya tanpa berlebihan, dan jangan pernah mengarang angka.');
+    if (sering.length) lines.push(`- yang berulang kali salah: ${sering.map(([k, v]) => `${k} (${v}x)`).join(' | ')}`);
+    if (topik.length) lines.push(`- topik chat terakhir: ${topik.join(' | ')}`);
+    if (!log.length) lines.push('- belum ada aktivitas tercatat: ajak dia mulai dari satu kartu saja.');
+    lines.push('Pakai data ini seperti guru yang sudah lama mendampingi: ulangi yang rapuh, lewati yang sudah kuat, sebut progres sesekali tanpa berlebihan, dan jangan pernah menyebut angka yang tidak ada di atas.');
     return lines.join('\n');
   } catch {
     return '';
