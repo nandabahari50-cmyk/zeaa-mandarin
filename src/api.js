@@ -48,9 +48,9 @@ export const push = (k, v) => call('/api/kv/' + k, 'PUT', { v })
 // Hanya bagian Mandarin yang dibacakan, supaya kredit ElevenLabs gratisan hemat.
 export const hanOnly = (t) => {
   // frasa Mandarin paling akhir = yang sedang diajari, bukan semua hanzi di balasan
-  const semua = String(t || '').match(/[\u4e00-\u9fff][\u4e00-\u9fff，、。！？…·]*/g) || []
+  const semua = String(t || '').match(/[\u4e00-\u9fff][\u4e00-\u9fff，,；;、。！？…·]*/g) || []
   if (!semua.length) return ''
-  return semua[semua.length - 1].replace(/[，、。！？…·\s]+$/, '').trim()
+  return semua[semua.length - 1].replace(/[，,；;、。！？…·\s]+$/, '').trim()
 }
 
 

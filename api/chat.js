@@ -112,9 +112,9 @@ const TOOLS = [
 
 // cadangan kalau model sama sekali tidak memanggil tool suara
 export function frasaTerakhir(t) {
-  const semua = String(t || '').match(/[\u4e00-\u9fff][\u4e00-\u9fff，、。！？…·]*/g) || [];
+  const semua = String(t || '').match(/[\u4e00-\u9fff][\u4e00-\u9fff，,；;、。！？…·]*/g) || [];
   if (!semua.length) return '';
-  return semua[semua.length - 1].replace(/[，、。！？…·\s]+$/, '').trim();
+  return semua[semua.length - 1].replace(/[，,；;、。！？…·\s]+$/, '').trim();
 }
 
 async function panggil(messages, pakaiTool = true) {
@@ -211,8 +211,8 @@ export default async function handler(req, res) {
 
     // periksa argumen tool: kalau teks cuma potongan dari kalimat yang ditampilkan
     // di balasan (misal 你呢 dari 我很好，谢谢，你呢), pakai kalimat penuh itu
-    const semuaFrasa = [...reply.matchAll(/[\u4e00-\u9fff][\u4e00-\u9fff，、。！？…·]*/g)]
-      .map((m) => m[0].replace(/[，、。！？…·\s]+$/, '').trim())
+    const semuaFrasa = [...reply.matchAll(/[\u4e00-\u9fff][\u4e00-\u9fff，,；;、。！？…·]*/g)]
+      .map((m) => m[0].replace(/[，,；;、。！？…·\s]+$/, '').trim())
       .filter((x) => x.length > 1);
     for (const s of suara) {
       const t = String(s.teks || '').trim();
