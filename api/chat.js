@@ -141,7 +141,7 @@ export default async function handler(req, res) {
     const marka = /\[\[VOICE\]\]/i.test(reply);
     const sayMatch = /\[\[SAY:\s*([^\]]+?)\s*\]\]/i.exec(reply);
     const say = sayMatch ? sayMatch[1].trim().slice(0, 200) : '';
-    reply = reply.replace(/\[\[SAY:[^\]]*\]\]/gi, '').replace(/\[\[VOICE\]\]/gi, '').trim();
+    reply = reply.replace(/\[\[SAY:\s*([^\]]+?)\s*\]\]/gi, '$1').replace(/\[\[VOICE\]\]/gi, '').trim();
     return res.status(200).json({ reply, say, voice: marka || mintaSuara, sumber: sumber.map(({ judul, url }) => ({ judul, url })) });
   } catch (e) {
     return res.status(502).json({ error: 'chat gagal', detail: String(e).slice(0, 200) });
