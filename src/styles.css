@@ -192,3 +192,12 @@ header{align-items:center}
 .rapor{margin-top:10px;padding:12px 14px;border-radius:18px;background:rgba(255,250,253,.7);border:1px solid var(--glass-edge)}
 .bar.peran{flex-wrap:wrap;margin-bottom:8px}
 .inp{width:100%;padding:12px 14px;border-radius:14px;border:1px solid var(--glass-edge);background:rgba(255,250,253,.8);color:var(--ink);font-size:15px}
+
+/* --- lampiran foto di chat --- */
+.lampiran{display:flex;align-items:center;gap:8px;padding:8px 4px 0;overflow-x:auto}
+.lampiran-item{position:relative;flex:none}
+.lampiran-item img{width:62px;height:62px;object-fit:cover;border-radius:12px;border:1px solid var(--glass-edge)}
+.lampiran-item button{position:absolute;top:-6px;right:-6px;width:20px;height:20px;border-radius:50%;border:none;background:var(--wine);color:#fff;font-size:13px;line-height:1;cursor:pointer}
+.lampiran .mute{font-size:11px;flex:none}
+.foto-row{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.foto-row img{width:112px;height:112px;object-fit:cover;border-radius:14px;border:1px solid var(--glass-edge)}

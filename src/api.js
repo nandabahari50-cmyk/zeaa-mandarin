@@ -37,7 +37,12 @@ export async function ttsBlob(text, slow = false) {
   }
   return blob
 }
-export const vision = async (image) => (await (await post('/api/vision', { image })).json()).reply
+export const vision = async (image) => {
+  const r = await post('/api/vision', { image })
+  const j = await r.json().catch(() => ({}))
+  if (!r.ok) throw new Error(j.error || ('vision ' + r.status))
+  return j.reply || ''
+}
 export const stt = async (audio, mime) => (await (await post('/api/stt', { audio, mime })).json()).text
 export const aiCards = async (payload) => (await (await post('/api/cards', payload)).json()).cards
 export const hariIni = () => new Date().toISOString().slice(0, 10)

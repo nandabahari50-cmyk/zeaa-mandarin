@@ -3,7 +3,7 @@
 // (dan isi persisnya) dan kapan mencari di web, bukan ditebak dari teks.
 import { cari } from './search.js';
 import { SYSTEM_PROMPT } from '../server/system-prompt.js';
-import { guard, body, kvGetAll, CHAT_BASE, CHAT_KEY, CHAT_MODEL } from './_lib.js';
+import { guard, body, kvGetAll, kvSet, CHAT_BASE, CHAT_KEY, CHAT_MODEL } from './_lib.js';
 
 const NAMA = { listen: 'dengar', tones: 'nada', speech: 'ucap', write: 'tulis', kartu: 'kartu' };
 
@@ -134,6 +134,23 @@ export function frasaTerakhir(t) {
   return semua[semua.length - 1].replace(/[，,；;、。！？…·\s]+$/, '').trim();
 }
 
+// seperti auto compression di Hermes: percakapan lama diringkas jadi catatan,
+// bukan dibuang mentah, lalu catatan itu yang ikut dikirim ke model
+async function ringkasPercakapan(lama, baru) {
+  const { data } = await panggil([
+    {
+      role: 'system',
+      content:
+        'Kamu merangkum percakapan belajar bahasa Mandarin menjadi catatan memori untuk guru. ' +
+        'Tulis maksimal 8 baris, bahasa Indonesia, huruf kecil, tanpa emoji. ' +
+        'Isi: topik yang dibahas, kalimat yang sudah dikuasai, kesalahan yang berulang, hal pribadi yang dia ceritakan (kalau ada), dan apa target berikutnya. ' +
+        'jangan menulis percakapan ulang, cukup catatan padat.',
+    },
+    { role: 'user', content: `catatan sebelumnya:\n${lama || '(kosong)'}\n\npercakapan terbaru:\n${baru}` },
+  ], false)
+  return String(data?.choices?.[0]?.message?.content || '').trim().slice(0, 1400)
+}
+
 async function panggil(messages, pakaiTool = true) {
   const r = await fetch(`${CHAT_BASE}/chat/completions`, {
     method: 'POST',
@@ -164,10 +181,30 @@ export default async function handler(req, res) {
     content: String(m.content || '').slice(0, 4000),
   }));
 
-  let mem = '';
-  try { mem = memoriku(await kvGetAll()); } catch { mem = '' }
+  let doc = {};
+  try { doc = await kvGetAll(); } catch { doc = {} }
+  let mem = memoriku(doc);
 
-  const pesan = [{ role: 'system', content: mem ? SYSTEM_PROMPT + '\n\n' + mem : SYSTEM_PROMPT }, ...riwayat];
+  // auto compression: percakapan panjang diringkas, sisanya tetap dikirim utuh
+  let catatan = String(doc.ringkas?.teks || '');
+  let riwayatPakai = riwayat;
+  if (riwayat.length > 24) {
+    riwayatPakai = riwayat.slice(-10);
+    try {
+      const lama = riwayat.slice(0, riwayat.length - 10)
+        .map((m) => `${m.role === 'user' ? 'zeaa' : 'baobei'}: ${m.content}`)
+        .join('\n').slice(-6000);
+      const baru = await ringkasPercakapan(catatan, lama);
+      if (baru) {
+        catatan = baru;
+        await kvSet('ringkas', { teks: baru, diperbarui: Date.now() }).catch(() => {});
+      }
+    } catch {}
+  }
+
+  const konteks = [SYSTEM_PROMPT, mem, catatan ? 'CATATAN PERCAKAPAN SEBELUMNYA (ringkasan otomatis, pakai kalau relevan):\n' + catatan : '']
+    .filter(Boolean).join('\n\n');
+  const pesan = [{ role: 'system', content: konteks }, ...riwayatPakai];
 
   // mode roleplay: Zeaa latihan percakapan nyata, Baobei yang jadi lawan bicara
   const rp = /^\[roleplay:\s*([^\]]{2,40})\]/i.exec(String(riwayat[riwayat.length - 1]?.content || ''));

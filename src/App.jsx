@@ -112,7 +112,7 @@ function Tutor() {
   const end = useRef(null)
   const cur = chats.find((c) => c.id === id)
   const msgs = cur?.m ?? FRESH
-  useEffect(() => { save('chats', chats.map((c) => ({ ...c, m: (c.m || []).map(({ url, audio, ...r }) => r) }))) }, [chats])
+  useEffect(() => { save('chats', chats.map((c) => ({ ...c, m: (c.m || []).map(({ url, audio, foto, ...r }) => r) }))) }, [chats])
   useEffect(() => { end.current?.scrollIntoView({ behavior: 'smooth' }) }, [msgs, busy])
 
   const put = (m) => setChats((cs) =>
@@ -123,15 +123,36 @@ function Tutor() {
   }
 
   async function send(t, vn) {
-    t = t.trim()
-    if (!t || busy) return
-    const next = [...msgs, { role: 'user', content: t, ...vn }]
-    put(next); setText(''); setBusy(true); touch()
+    t = String(t || '').trim()
+    const foto = lampiran.slice()
+    if ((!t && !foto.length) || busy) return
+
+    setBusy(true); setText(''); setLampiran([]); touch()
+    const urls = foto.map((f) => f.url)
+    const pesanUser = { role: 'user', content: t || 'lihat foto ini', ...(urls.length ? { foto: urls } : {}), ...vn }
+    put([...msgs, pesanUser])
+
+    let isi = pesanUser.content
+    if (foto.length) {
+      const hasil = []
+      for (const f of foto) {
+        try { hasil.push(String((await vision(await kecilkan(f.file))) || '').trim()) }
+        catch { hasil.push('') }
+      }
+      const kebaca = hasil.filter(Boolean)
+      if (!kebaca.length) {
+        setBusy(false)
+        put([...msgs, pesanUser, { role: 'assistant', err: true, content: 'fotonya gagal dibaca. coba foto ulang, pastikan tulisan jelas dan cahaya cukup. kalau fotonya dari galeri iphone, coba screenshot dulu.' }])
+        return
+      }
+      isi = [t, ...kebaca.map((h, i) => `[foto ${i + 1}] ${h}`)].filter(Boolean).join('\n')
+    }
+
+    const next = [...msgs, { ...pesanUser, content: isi }]
     try {
       const history = next.filter((m) => !m.local && !m.err).map(({ role, content, vn }) => ({ role, content: vn ? '[VN] ' + content : content }))
       const res = await chat(history)
       const msg = { role: 'assistant', sumber: res.sumber || [], say: res.say || '', content: String(res.reply || '').trim() || '不好意思，请再说一遍。(Bù hǎoyìsi, qǐng zài shuō yí biàn) = maaf, tolong ulangi sekali lagi.' }
-      // Zeaa minta suara: Baobei kirim pesan suara sekalian, dibuat lewat ElevenLabs
       if (res.voice && res.reply) {
         try {
           const s0 = (res.suara && res.suara[0]) || null
@@ -159,18 +180,14 @@ function Tutor() {
     ['pelayan restoran', 'pelayan di restoran'],
     ['petugas imigrasi', 'petugas imigrasi di bandara'],
   ]
-  async function kirimFoto(f) {
-    if (!f || busy) return
-    setBusy(true)
-    try {
-      const kecil = await kecilkan(f)
-      const teks = String((await vision(kecil)) || '').trim()
-      setBusy(false)
-      await send('[foto] ' + (teks || 'foto terkirim, tapi tulisannya tidak terbaca'))
-    } catch {
-      setBusy(false)
-      put([...msgs, { role: 'assistant', err: true, content: 'fotonya gagal dibaca. coba foto ulang dengan cahaya lebih terang.' }])
-    }
+  const [lampiran, setLampiran] = useState([])
+  function tambahFoto(files) {
+    const daftar = [...files].slice(0, 4 - lampiran.length)
+    const baru = daftar.map((f) => ({ id: Math.random().toString(36).slice(2), file: f, url: URL.createObjectURL(f) }))
+    setLampiran((l) => [...l, ...baru].slice(0, 4))
+  }
+  function buangFoto(id) {
+    setLampiran((l) => l.filter((x) => x.id !== id))
   }
 
   const mic = useMic(async (blob) => {
@@ -199,6 +216,7 @@ function Tutor() {
             <div key={i} className={'msg ' + m.role}>
               <p>{m.vn ? '🎤 ' : ''}{m.content}</p>
               {(m.url || m.audio) && <audio controls preload="metadata" src={m.url || m.audio} className="vn" />}
+              {m.foto && m.foto.length > 0 && <div className="foto-row">{m.foto.map((u, i) => <img key={i} src={u} alt={'foto ' + (i + 1)} />)}</div>}
               {m.sumber && m.sumber.length > 0 && (
                 <ul className="sumber">
                   {m.sumber.map((x) => <li key={x.url}><a href={x.url} target="_blank" rel="noreferrer">{x.judul}</a></li>)}
@@ -228,6 +246,17 @@ function Tutor() {
           ))}
         </div>
       )}
+      {lampiran.length > 0 && (
+        <div className="lampiran">
+          {lampiran.map((l) => (
+            <div key={l.id} className="lampiran-item">
+              <img src={l.url} alt="lampiran" />
+              <button onClick={() => buangFoto(l.id)} aria-label="Hapus foto">×</button>
+            </div>
+          ))}
+          <span className="mute">{lampiran.length} foto siap dikirim</span>
+        </div>
+      )}
       <div className="composer">
         <button className={'gbtn' + (rpBuka ? ' on' : '')} onClick={() => setRpBuka((v) => !v)} disabled={busy} aria-label="Roleplay">{I.peran}</button>
         <button className="gbtn" onClick={() => fotoRef.current?.click()} disabled={busy} aria-label="Kirim foto">{I.photo}</button>
@@ -237,8 +266,8 @@ function Tutor() {
           onChange={(e) => setText(e.target.value)}
           onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(text) } }}
         />
-        <input ref={fotoRef} type="file" accept="image/*" style={{ display: 'none' }}
-          onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; kirimFoto(f) }} />
+        <input ref={fotoRef} type="file" accept="image/*" multiple style={{ display: 'none' }}
+          onChange={(e) => { tambahFoto(e.target.files); e.target.value = '' }} />
         <button className="gbtn send" onClick={() => send(text)} disabled={busy || !text.trim()} aria-label="Kirim">{I.up}</button>
       </div>
     </section>
@@ -402,19 +431,27 @@ const I = {
   info: ic(<><circle cx="12" cy="12" r="9" /><path d="M12 11v6M12 7.5v.01" /></>),
   up: ic(<path d="M12 19V5M6 11l6-6 6 6" />),
 }
-async function kecilkan(file, maks = 1280) {
-  const bmp = await new Promise((ok, no) => {
-    const img = new Image()
-    img.onload = () => ok(img)
-    img.onerror = no
-    img.src = URL.createObjectURL(file)
-  })
-  const skala = Math.min(1, maks / Math.max(bmp.width, bmp.height))
+async function kecilkan(file, maks = 1100) {
+  // createImageBitmap paling toleran, termasuk foto HEIC dari iphone di Safari baru
+  let bmp = null
+  try { bmp = await createImageBitmap(file) } catch { bmp = null }
+  if (!bmp) {
+    bmp = await new Promise((ok, no) => {
+      const img = new Image()
+      img.onload = () => ok(img)
+      img.onerror = () => no(new Error('format gambar tidak didukung browser'))
+      img.src = URL.createObjectURL(file)
+    })
+  }
+  const w = bmp.width || bmp.naturalWidth
+  const h = bmp.height || bmp.naturalHeight
+  if (!w || !h) throw new Error('ukuran gambar tidak terbaca')
+  const skala = Math.min(1, maks / Math.max(w, h))
   const c = document.createElement('canvas')
-  c.width = Math.round(bmp.width * skala)
-  c.height = Math.round(bmp.height * skala)
+  c.width = Math.round(w * skala)
+  c.height = Math.round(h * skala)
   c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height)
-  return c.toDataURL('image/jpeg', 0.82).split(',')[1]
+  return c.toDataURL('image/jpeg', 0.8).split(',')[1]
 }
 
 const tabs = [['home', 'Beranda', I.home], ['tutor', 'Baobei', I.chat], ['cards', 'Kosakata', I.cards], ['quiz', 'Latih', I.quiz], ['prog', 'Progres', I.chart], ['show', 'Alat', I.tool]]
