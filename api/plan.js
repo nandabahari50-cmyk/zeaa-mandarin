@@ -96,8 +96,20 @@ export default async function handler(req, res) {
       .replace(/\s{2,}/g, ' ')
       .replace(/\s+([,.!?])/g, '$1')
       .trim();
-    const plan = Array.isArray(j.plan) ? j.plan.map((x) => bersih(tanpaHanzi(x), 60)).filter(Boolean).slice(0, 3) : [];
-    const starters = Array.isArray(j.starters) ? j.starters.map((x) => bersih(tanpaHanzi(x), 40)).filter(Boolean).slice(0, 3) : [];
+    const adaHanzi = (x) => /[\u4e00-\u9fff]/.test(String(x || ''));
+    // item yang mengandung 汉字 dibuang utuh, bukan dipotong, supaya kalimatnya
+    // tidak jadi menggantung seperti "Aku mau mulai dari nada"
+    const rapikan = (arr, n, min) => {
+      const asli = (Array.isArray(arr) ? arr : []).map((x) => String(x || '').trim()).filter(Boolean);
+      let ok = asli.filter((x) => !adaHanzi(x)).slice(0, n);
+      if (ok.length < min) {
+        const sisa = asli.filter(adaHanzi).map((x) => tanpaHanzi(x)).filter((x) => x.split(' ').length >= 2);
+        ok = [...ok, ...sisa].slice(0, n);
+      }
+      return ok;
+    };
+    const plan = rapikan(j.plan, 3, 2);
+    const starters = rapikan(j.starters, 3, 2);
     const kartu = (Array.isArray(j.kartu) ? j.kartu : []).map((c) => ({
       zh: bersih(c?.zh, 24), py: bersih(c?.py, 60), id: bersih(c?.id, 100), ai: true,
     })).filter((c) => /[\u4e00-\u9fff]/.test(c.zh) && /[āáǎàēéěèīíǐìōóǒòūúǔùǖǘǚǜ]/.test(c.py));
