@@ -220,9 +220,15 @@ export default async function handler(req, res) {
       // kalau teks cuma ekor dari kalimat yang lebih panjang di balasan,
       // pakai kalimat penuh itu. contoh: 你呢 -> 我很好，谢谢，你呢
       const kandidat = semuaFrasa
-        .filter((f) => f.length > t.length && f.endsWith(t))
+        .filter((f) => f.length > t.length && (f.endsWith(t) || f.includes(t)))
         .sort((a, b) => b.length - a.length);
-      if (kandidat.length) s.teks = kandidat[0];
+      // kalimat yang diberi keterangan pinyin di balasan = yang benar benar diajarkan
+      const diajar = (() => {
+        const m = [...reply.matchAll(/([\u4e00-\u9fff][\u4e00-\u9fff，,；;、。！？…·]*)\s*[（(]/g)];
+        return m.length ? m[m.length - 1][1].replace(/[，,；;、。！？…·\s]+$/, '').trim() : '';
+      })();
+      if (diajar && diajar.length > t.length && diajar.includes(t)) s.teks = diajar;
+      else if (kandidat.length) s.teks = kandidat[0];
     }
 
     const uniq = [];
