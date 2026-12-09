@@ -88,3 +88,22 @@ nav button.on{color:var(--wine);background:rgba(255,255,255,.65);box-shadow:0 1p
 .bar select{height:42px;background:var(--glass);border:1px solid var(--glass-edge);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px)}
 .composer{align-items:center;padding:10px 14px 0}
 .composer textarea{background:var(--glass);border:1px solid var(--glass-edge);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);border-radius:22px;min-height:42px}
+
+/* ---- hilangkan kilatan biru bawaan browser saat tombol diketuk ---- */
+*{-webkit-tap-highlight-color:transparent}
+
+button,.gbtn,nav button,a,input,select,textarea{
+  -webkit-tap-highlight-color:transparent;
+  -webkit-appearance:none;
+  appearance:none;
+}
+
+/* klik/sentuh: tanpa ring biru. keyboard: tetap ada ring, warna tema */
+button:focus,input:focus,select:focus,textarea:focus,.gbtn:focus{outline:none;box-shadow:none}
+button:focus-visible,.gbtn:focus-visible,nav button:focus-visible{
+  outline:2px solid var(--wine);outline-offset:2px;
+}
+textarea:focus,input:focus,select:focus{
+  border-color:var(--wine);
+  box-shadow:0 0 0 3px rgba(140,40,90,.18);
+}
