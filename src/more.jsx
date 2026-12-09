@@ -71,18 +71,76 @@ export function Write() {
   const deck = useMemo(() => han(allCards().map((c) => c.zh).join('')), [])
   const [ch, setCh] = useState(() => deck[Math.floor(Math.random() * deck.length)])
   const [n, setN] = useState(0)
-  const cv = useRef(), pen = useRef(false)
+  const [rev, setRev] = useState(0) // penanda supaya tombol undo ikut aktif/nonaktif
+  const cv = useRef(), pen = useRef(false), strokes = useRef([]), cur = useRef(null)
   const info = allCards().find((c) => c.zh.includes(ch))
+
+  // gambar ulang semua coretan: dipakai setelah undo atau hapus
+  const redraw = () => {
+    const c = cv.current
+    const g = c.getContext('2d')
+    g.clearRect(0, 0, c.width, c.height)
+    g.lineWidth = 9
+    g.lineCap = g.lineJoin = 'round'
+    g.strokeStyle = '#3b1c31'
+    for (const st of strokes.current) {
+      if (st.length < 2) continue
+      g.beginPath()
+      g.moveTo(st[0][0], st[0][1])
+      for (let i = 1; i < st.length; i++) g.lineTo(st[i][0], st[i][1])
+      g.stroke()
+    }
+  }
+
   useEffect(() => {
-    const c = cv.current; const r = c.getBoundingClientRect(); c.width = r.width * 2; c.height = r.height * 2
-    c.getContext('2d').clearRect(0, 0, c.width, c.height)
+    const c = cv.current
+    const r = c.getBoundingClientRect()
+    c.width = r.width * 2
+    c.height = r.height * 2
+    strokes.current = []
+    cur.current = null
+    redraw()
+    setRev((x) => x + 1)
   }, [ch])
+
   const pos = (e) => { const r = cv.current.getBoundingClientRect(); return [(e.clientX - r.left) * 2, (e.clientY - r.top) * 2] }
-  const down = (e) => { pen.current = true; cv.current.setPointerCapture(e.pointerId); const g = cv.current.getContext('2d'); g.lineWidth = 9; g.lineCap = g.lineJoin = 'round'; g.strokeStyle = '#3b1c31'; g.beginPath(); g.moveTo(...pos(e)) }
-  const move = (e) => { if (!pen.current) return; const g = cv.current.getContext('2d'); g.lineTo(...pos(e)); g.stroke() }
+  const down = (e) => {
+    pen.current = true
+    try { cv.current.setPointerCapture(e.pointerId) } catch {}
+    const p0 = pos(e)
+    cur.current = [p0]
+    strokes.current.push(cur.current)
+    const g = cv.current.getContext('2d')
+    g.lineWidth = 9; g.lineCap = g.lineJoin = 'round'; g.strokeStyle = '#3b1c31'
+    g.beginPath(); g.moveTo(p0[0], p0[1])
+    setRev((x) => x + 1)
+  }
+  const move = (e) => {
+    if (!pen.current || !cur.current) return
+    const p1 = pos(e)
+    cur.current.push(p1)
+    const g = cv.current.getContext('2d')
+    g.lineTo(p1[0], p1[1]); g.stroke()
+  }
   const up = () => { if (pen.current) setN((x) => x + 1); pen.current = false }
-  const clear = () => { const c = cv.current; c.getContext('2d').clearRect(0, 0, c.width, c.height) }
+
+  const undo = () => {
+    strokes.current.pop()               // buang coretan terakhir
+    cur.current = null
+    redraw()
+    setN((x) => Math.max(0, x - 1))
+    setRev((x) => x + 1)
+  }
+  const clear = () => {
+    strokes.current = []
+    cur.current = null
+    redraw()
+    setN(0)
+    setRev((x) => x + 1)
+  }
   const next = (ok) => { if (ok !== undefined) { bump('write', ok, { zh: ch.zh }); touch() } setCh(deck[Math.floor(Math.random() * deck.length)]); setN(0) }
+  const ada = strokes.current.length > 0
+
   return (
     <section className="cards">
       <p className="lead">Jiplak hanzi ini dengan jarimu.</p>
@@ -91,12 +149,16 @@ export function Write() {
         <canvas ref={cv} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up} />
       </div>
       {info && <p className="mute" style={{ marginTop: 10 }}>Dari: {info.py} — {info.id}</p>}
-      <div className="row">
+      <div className="row wrap">
         <Speak text={ch} />
-        <button className="btn ghost" onClick={clear}>Hapus</button>
+        <button className="btn ghost" onClick={undo} disabled={!ada} aria-label="Batalkan coretan terakhir">↶ Undo</button>
+        <button className="btn ghost" onClick={clear} disabled={!ada} aria-label="Hapus semua coretan">Hapus</button>
         <button className="btn ghost" onClick={() => next(false)}>Susah</button>
         <button className="btn" onClick={() => next(true)}>Bisa</button>
       </div>
+      <p className="mute" style={{ marginTop: 6 }}>
+        {ada ? `${strokes.current.length} coretan` : 'kanvas masih kosong'}
+      </p>
     </section>
   )
 }
