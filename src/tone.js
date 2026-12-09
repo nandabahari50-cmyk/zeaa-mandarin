@@ -127,7 +127,10 @@ export function contours(samples, sr, n) {
   for (let k = 0; k < n; k++) {
     const a = Math.floor(first + k * width)
     const b = Math.floor(first + (k + 1) * width)
-    out.push(classify(semis.slice(a, b)))
+    // buang 15% di kedua tepi: sambungan antar suku kata sering membawa
+    // sisa nada sebelumnya (koartikulasi) dan bikin nada datar terbaca naik
+    const pad = Math.floor((b - a) * 0.15)
+    out.push(classify(semis.slice(a + pad, b - pad)))
   }
   return out
 }
