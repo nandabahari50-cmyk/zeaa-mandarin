@@ -13,39 +13,42 @@ export const Love = () => <p className="love"><Heart /> made with love from your
 
 const HELP = [
   ['Beranda', [
-    ['Ngobrol dengan Baobei', 'Pindah ke tutor AI untuk latihan ngobrol.'],
-    ['Latih kartu', 'Buka kartu kosakata yang waktunya diulang.'],
-    ['▶ di kalimat hari ini', 'Memutar suara kalimat Mandarin.'],
+    ['Pesan dari Baobei', 'Diketik pelan pelan setiap kali kamu buka beranda.'],
+    ['Rencana hari ini', 'Disusun AI dari data belajarmu, bukan daftar tetap.'],
+    ['Latih kartu', 'Buka kartu yang waktunya diulang.'],
   ]],
   ['Baobei (tutor)', [
-    ['Kotak pilihan chat di atas', 'Pindah ke chat lama.'],
-    ['+ (plus)', 'Mulai chat baru.'],
-    ['Tempat sampah', 'Hapus chat yang sedang dibuka.'],
-    ['Kamera', 'Kirim foto tulisan Mandarin dari galeri atau kamera. Baobei membaca dan membahasnya di chat.'],
-    ['Mikrofon', 'Ketuk untuk mulai rekam VN, ketuk lagi (kotak) untuk selesai dan kirim.'],
-    ['Panah atas', 'Kirim pesan. Bisa juga tekan Enter.'],
-    ['▶ dan ▶ Pelan', 'Dengarkan balasan Baobei, normal atau pelan.'],
-    ['Ajari ucapan', 'Minta Baobei jelaskan cara baca per suku kata dan nada.'],
-    ['+ Kartu', 'Simpan kalimat dari balasan ke Kosakata.'],
+    ['Kotak pilihan chat', 'Pindah ke percakapan lama. Tanda + untuk chat baru, tempat sampah untuk hapus.'],
+    ['Ikon orang', 'Roleplay: pilih lawan bicara (kantor, hrd, apotek, restoran, imigrasi), lalu ngobrol seperti situasi asli.'],
+    ['Ikon kamera', 'Lampirkan sampai 4 foto. Bisa ditambah teks, dan baru terkirim setelah kamu tekan panah kirim.'],
+    ['Mikrofon', 'Ketuk untuk rekam VN, ketuk lagi untuk selesai dan kirim.'],
+    ['Panah atas', 'Kirim pesan atau foto.'],
+    ['▶ dan ▶ Pelan', 'Dengar balasan Baobei, normal atau lambat.'],
+    ['+ Kartu', 'Simpan kalimat dari balasan ke Kosakata, supaya ikut diulang otomatis.'],
+    ['Kirim suara', 'Kalau kamu minta suara, Baobei yang mengirim pesan suara, bukan kamu menekan tombol.'],
   ]],
   ['Kosakata', [
     ['Kartu (ketuk)', 'Lihat arti. Ketuk lagi untuk menutup.'],
     ['Susah / Pas / Gampang', 'Menentukan kapan kartu muncul lagi. Susah muncul sebentar lagi, Gampang jauh lebih lama.'],
+    ['Kartu baru dari Baobei', 'Minta AI menyusun kalimat baru sesuai topik yang kamu butuh.'],
   ]],
   ['Latih', [
-    ['Dengar (listening)', 'Dengar kalimat, pilih artinya.'],
-    ['Nada', 'Dengar satu suku kata, pilih nada yang benar.'],
-    ['Ucap (speaking)', 'Dengar contoh, tekan Rekam, ucapkan. Dinilai dari teks dan nadamu.'],
-    ['Pinyin', 'Tabel 21 awalan dan 32 akhiran, ketuk untuk mendengar contoh. Ada juga latihan mendengar.'],
-    ['Tulis (writing)', 'Jiplak hanzi dengan jari. Hanzi samar jadi panduan.'],
-    ['Ganti / Berikutnya', 'Ganti ke soal atau kalimat lain.'],
+    ['Dengar', 'Dengar kalimat, pilih artinya.'],
+    ['Nada', 'Dengar kalimat, tentukan nada suku katanya.'],
+    ['Pinyin', 'Tabel 21 awalan dan 32 akhiran, ketuk untuk dengar contoh. Ada latihan mendengarnya juga.'],
+    ['Dikte', 'Dengar sekali lalu tulis, boleh hanzi atau pinyin tanpa nada.'],
+    ['Ucap', 'Rekam suaramu, dinilai dari teks dan nada.'],
+    ['Tulis', 'Jiplak hanzi dengan jari. Ada Undo dan Hapus.'],
   ]],
   ['Progres', [
-    ['Angka dan grafik', 'Streak, kartu yang sudah hafal, aktivitas 7 hari, dan skor tiap jenis latihan.'],
+    ['Angka atas', 'Streak, total kartu, sudah hafal, dan yang menunggu diulang.'],
+    ['Grafik 7 hari', 'Berapa latihan yang kamu selesaikan tiap hari.'],
+    ['Minta rapor', 'Baobei menulis 3 baris: yang naik, yang perlu diulang, saran minggu depan.'],
   ]],
   ['Alat', [
-    ['Foto → terjemah', 'Foto tulisan Mandarin (menu, papan, label), Baobei menerjemahkan.'],
-    ['Daftar kalimat', 'Ketuk satu kalimat untuk layar besar. Tunjukkan ke orang saat belum bisa bicara.'],
+    ['Foto jadi kalimat', 'Foto menu atau papan, Baobei menerjemahkan dan membacakannya.'],
+    ['Kalimat tunjuk', 'Kartu besar untuk ditunjukkan ke orang lain kalau kamu belum bisa bicara.'],
+    ['Frasa penyelamat', '30 frasa penting per situasi. Ketuk ▶ untuk dengar, + kartu untuk menyimpan.'],
   ]],
 ]
 
@@ -53,13 +56,24 @@ export function Info({ onClose }) {
   return (
     <div className="modal" onClick={onClose}>
       <div className="mbox" onClick={(e) => e.stopPropagation()} role="dialog" aria-label="Panduan tombol">
-        <div className="mhead"><h2>Panduan tombol</h2><button className="gbtn" onClick={onClose} aria-label="Tutup">✕</button></div>
+        <div className="grip" />
+        <div className="mhead">
+          <h2>panduan tombol</h2>
+          <button className="xbtn" onClick={onClose} aria-label="Tutup">✕</button>
+        </div>
         <div className="mbody">
           {HELP.map(([t, rows]) => (
-            <div key={t}>
-              <h3>{t}</h3>
-              {rows.map(([a, b]) => <p key={a}><b>{a}</b><br /><span className="mute">{b}</span></p>)}
-            </div>
+            <section key={t} className="help-sec">
+              <p className="h2">{t}</p>
+              <div className="help-list">
+                {rows.map(([a, b]) => (
+                  <div key={a} className="help-row">
+                    <span className="help-a">{a}</span>
+                    <span className="mute">{b}</span>
+                  </div>
+                ))}
+              </div>
+            </section>
           ))}
           <Love />
         </div>

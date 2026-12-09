@@ -135,14 +135,16 @@ function Tutor() {
     let isi = pesanUser.content
     if (foto.length) {
       const hasil = []
+      let galat = ''
       for (const f of foto) {
-        try { hasil.push(String((await vision(await kecilkan(f.file))) || '').trim()) }
-        catch { hasil.push('') }
+        const r = await bacaFoto(f.file)
+        if (r.teks) hasil.push(r.teks)
+        else if (r.err) galat = r.err
       }
       const kebaca = hasil.filter(Boolean)
       if (!kebaca.length) {
         setBusy(false)
-        put([...msgs, pesanUser, { role: 'assistant', err: true, content: 'fotonya gagal dibaca. coba foto ulang, pastikan tulisan jelas dan cahaya cukup. kalau fotonya dari galeri iphone, coba screenshot dulu.' }])
+        put([...msgs, pesanUser, { role: 'assistant', err: true, content: 'fotonya gagal dibaca (' + (galat || 'server tidak mengembalikan teks') + '). coba foto ulang atau screenshot dulu.' }])
         return
       }
       isi = [t, ...kebaca.map((h, i) => `[foto ${i + 1}] ${h}`)].filter(Boolean).join('\n')
@@ -445,7 +447,7 @@ const I = {
   info: ic(<><circle cx="12" cy="12" r="9" /><path d="M12 11v6M12 7.5v.01" /></>),
   up: ic(<path d="M12 19V5M6 11l6-6 6 6" />),
 }
-async function kecilkan(file, maks = 1100) {
+async function kecilkan(file, maks = 1100, kualitas = 0.8) {
   // createImageBitmap paling toleran, termasuk foto HEIC dari iphone di Safari baru
   let bmp = null
   try { bmp = await createImageBitmap(file) } catch { bmp = null }
@@ -465,7 +467,23 @@ async function kecilkan(file, maks = 1100) {
   c.width = Math.round(w * skala)
   c.height = Math.round(h * skala)
   c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height)
-  return c.toDataURL('image/jpeg', 0.8).split(',')[1]
+  return c.toDataURL('image/jpeg', kualitas).split(',')[1]
+}
+
+// coba beberapa ukuran: kalau jaringan atau server menolak yang besar, turunkan
+async function bacaFoto(file) {
+  const tangga = [[1100, 0.8], [820, 0.7], [640, 0.6]]
+  let err = null
+  for (const [maks, q] of tangga) {
+    try {
+      const b64 = await kecilkan(file, maks, q)
+      const teks = String((await vision(b64)) || '').trim()
+      if (teks) return { teks, ukuran: maks }
+    } catch (e) {
+      err = e && e.message ? e.message : String(e)
+    }
+  }
+  return { teks: '', err }
 }
 
 const tabs = [['home', 'Beranda', I.home], ['tutor', 'Baobei', I.chat], ['cards', 'Kosakata', I.cards], ['quiz', 'Latih', I.quiz], ['prog', 'Progres', I.chart], ['show', 'Alat', I.tool]]
