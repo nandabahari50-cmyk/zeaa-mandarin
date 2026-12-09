@@ -2,12 +2,17 @@
 // ElevenLabs dulu (voice premade, karena library voice ditolak plan free), fallback Google TTS.
 import { guard, body, EL_KEY, EL_VOICE } from './_lib.js';
 
-async function eleven(text) {
+async function eleven(text, speed) {
   if (!EL_KEY) return null;
   const r = await fetch(`https://api.elevenlabs.io/v1/text-to-speech/${EL_VOICE}`, {
     method: 'POST',
     headers: { 'xi-api-key': EL_KEY, 'content-type': 'application/json', accept: 'audio/mpeg' },
-    body: JSON.stringify({ text, model_id: 'eleven_multilingual_v2', voice_settings: { stability: 0.5, similarity_boost: 0.75, speed: 0.95 } }),
+    body: JSON.stringify({
+      text,
+      model_id: 'eleven_multilingual_v2',
+      // speed di bawah 0.85 bikin nada Mandarin terdengar aneh, jadi batasnya 0.7
+      voice_settings: { stability: 0.55, similarity_boost: 0.75, speed },
+    }),
   });
   if (!r.ok) return null;
   return Buffer.from(await r.arrayBuffer());
@@ -30,11 +35,14 @@ export default async function handler(req, res) {
   if (req.method !== 'POST') { res.setHeader('Allow', 'POST'); return res.status(405).json({ error: 'method not allowed' }); }
   if (!guard(req, res)) return;
 
-  const text = String(body(req).text || '').trim().slice(0, 800);
+  const b = body(req);
+  const text = String(b.text || '').trim().slice(0, 800);
   if (!text) return res.status(400).json({ error: 'text kosong' });
+  // 0.7 paling lambat yang masih terdengar wajar untuk Mandarin
+  const speed = Math.min(1.2, Math.max(0.7, Number(b.speed) || 0.95));
 
   try {
-    let buf = await eleven(text);
+    let buf = await eleven(text, speed);
     let pvd = 'elevenlabs';
     if (!buf) { buf = await google(text); pvd = 'google'; }
     if (!buf) return res.status(502).json({ error: 'semua provider tts gagal' });

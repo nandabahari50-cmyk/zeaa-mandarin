@@ -68,31 +68,37 @@ async function dbPut(k, blob) {
 }
 const SILENT = 'data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA='
 
+// Kecepatan asli dari server, bukan cuma diperlambat di pemutar. Audio yang
+// diperlambat di pemutar terdengar "crepet" karena artefak time stretch.
+const SPEED = { fast: 0.95, slow: 0.72 }
+
 export async function speak(text, slow = false) {
   const t = hanOnly(text) || text.trim()
   if (!t) return
-  let blob = cache.get(t)
-  let url = cache.get(t + '|url')
+  const mode = slow ? 'slow' : 'fast'
+  const key = t + '|' + mode
+  let blob = cache.get(key)
+  let url = cache.get(key + '|url')
 
   if (!blob) {
-    blob = await dbGet(t)                    // sudah pernah dibacakan? nol kuota
-    if (blob) cache.set(t, blob)
+    blob = await dbGet(key)                  // sudah pernah dibacakan? nol kuota
+    if (blob) cache.set(key, blob)
   }
   if (!blob) {
     el.src = SILENT                          // buka izin play() di iOS
     el.play().catch(() => {})
-    blob = await (await post('/api/tts', { text: t })).blob()
+    blob = await (await post('/api/tts', { text: t, speed: SPEED[mode] })).blob()
     if (blob && blob.size > 500) {
-      cache.set(t, blob)
-      dbPut(t, blob).catch(() => {})
+      cache.set(key, blob)
+      dbPut(key, blob).catch(() => {})
     }
   }
   if (!url) {
     url = URL.createObjectURL(blob)
-    cache.set(t + '|url', url)
+    cache.set(key + '|url', url)
   }
   el.src = url
-  el.defaultPlaybackRate = el.playbackRate = slow ? 0.7 : 1
+  el.defaultPlaybackRate = el.playbackRate = 1
   el.preservesPitch = true
   await el.play()
 }
