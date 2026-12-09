@@ -2,9 +2,10 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { chat, stt } from './api'
 import { b64, useMic } from './Rec'
 import { cards, notes, show, starters } from './data'
-import { addCards, allCards, dueCards, grade, load, parse, save, streak, sync, touch } from './store'
+import { addCards, allCards, bump, dueCards, grade, load, parse, save, streak, sync, touch } from './store'
 import Speak from './Speak'
 import { Gate, Photo, Speech, Tones } from './extra'
+import { Info, Love, Progress, Write, Heart } from './more'
 import './styles.css'
 
 function Home({ go }) {
@@ -29,6 +30,7 @@ function Home({ go }) {
         <button className="btn" onClick={() => go('tutor')}>Ngobrol dengan Bao Bao</button>
         <button className="btn ghost" onClick={() => go('cards')}>Latih kartu</button>
       </div>
+      <Love />
     </section>
   )
 }
@@ -165,7 +167,7 @@ function Listen() {
   const [q, setQ] = useState(make)
   const [pick, setPick] = useState(null)
   const [sc, setSc] = useState([0, 0])
-  const choose = (x) => { if (pick) return; setPick(x); setSc(([r, t]) => [r + (x === q.a), t + 1]); touch() }
+  const choose = (x) => { if (pick) return; setPick(x); setSc(([r, t]) => [r + (x === q.a), t + 1]); bump('listen', x === q.a); touch() }
   return (
     <section className="cards">
       <p className="mute">Skor {sc[0]} dari {sc[1]}</p>
@@ -190,11 +192,11 @@ function Quiz() {
   return (
     <>
       <div className="bar seg">
-        {[['listen', 'Dengar'], ['tones', 'Nada'], ['speech', 'Ucap']].map(([k, l]) => (
+        {[['listen', 'Dengar'], ['tones', 'Nada'], ['speech', 'Ucap'], ['write', 'Tulis']].map(([k, l]) => (
           <button key={k} className={'btn ghost' + (m === k ? ' on' : '')} onClick={() => setM(k)}>{l}</button>
         ))}
       </div>
-      {m === 'listen' ? <Listen /> : m === 'tones' ? <Tones /> : <Speech />}
+      {m === 'listen' ? <Listen /> : m === 'tones' ? <Tones /> : m === 'write' ? <Write /> : <Speech />}
     </>
   )
 }
@@ -229,13 +231,16 @@ const I = {
   trash: ic(<><path d="M5 7h14M10 7V4h4v3" /><path d="M7 7l1 13h8l1-13" /></>),
   mic: ic(<><rect x="9" y="3" width="6" height="11" rx="3" /><path d="M5 11a7 7 0 0014 0M12 18v3" /></>),
   stop: ic(<rect x="7" y="7" width="10" height="10" rx="2" fill="currentColor" />),
+  chart: ic(<><path d="M5 20V11M12 20V5M19 20v-7" /></>),
+  info: ic(<><circle cx="12" cy="12" r="9" /><path d="M12 11v6M12 7.5v.01" /></>),
   up: ic(<path d="M12 19V5M6 11l6-6 6 6" />),
 }
-const tabs = [['home', 'Beranda', I.home], ['tutor', 'Bao Bao', I.chat], ['cards', 'Kartu', I.cards], ['quiz', 'Latih', I.quiz], ['show', 'Alat', I.tool]]
+const tabs = [['home', 'Beranda', I.home], ['tutor', 'Bao Bao', I.chat], ['cards', 'Kosakata', I.cards], ['quiz', 'Latih', I.quiz], ['prog', 'Progres', I.chart], ['show', 'Alat', I.tool]]
 
 export default function App() {
   const [tab, setTab] = useState('home')
   const [st, setSt] = useState('boot')
+  const [help, setHelp] = useState(false)
   useEffect(() => {
     if (localStorage.getItem('key')) sync().then((r) => setSt(r === 'auth' ? 'gate' : 'ready'))
     else setSt('gate')
@@ -244,12 +249,14 @@ export default function App() {
   if (st === 'gate') return <div className="app"><Gate onDone={() => setSt('ready')} /></div>
   return (
     <div className="app">
-      <header><span className="mark">Zeaa</span><span className="zhmark">加油</span></header>
+      <header><span className="mark">Zeaa</span><span className="zhmark">加油 <Heart size={12} /></span><button className="gbtn mini" onClick={() => setHelp(true)} aria-label="Info tombol">{I.info}</button></header>
+      {help && <Info onClose={() => setHelp(false)} />}
       <main>
         <div hidden={tab !== 'tutor'}><Tutor /></div>
         {tab === 'home' && <div><Home go={setTab} /></div>}
         {tab === 'cards' && <div><Cards /></div>}
         {tab === 'quiz' && <div><Quiz /></div>}
+        {tab === 'prog' && <div><Progress /></div>}
         {tab === 'show' && <div><Show /></div>}
       </main>
       <nav>

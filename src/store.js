@@ -34,9 +34,22 @@ export const dueCards = (p) =>
 
 export function touch() {
   const s = load('streak', { last: '', n: 0 })
-  if (s.last === day()) return
-  save('streak', { last: day(), n: s.last === day(Date.now() - D) ? s.n + 1 : 1 })
+  const log = { ...(s.log || {}) }
+  log[day()] = (log[day()] || 0) + 1
+  const keep = Object.keys(log).sort().slice(-60)
+  const out = {}; keep.forEach((k) => { out[k] = log[k] })
+  const n = s.last === day() ? s.n : s.last === day(Date.now() - D) ? s.n + 1 : 1
+  save('streak', { ...s, last: day(), n, log: out })
 }
+// catat hasil latihan: kind = listen | tones | speech | write, ok = benar atau tidak
+export function bump(kind, ok) {
+  const s = load('streak', { last: '', n: 0 })
+  const q = { ...(s.q || {}) }
+  const [r, t] = q[kind] || [0, 0]
+  q[kind] = [r + (ok ? 1 : 0), t + 1]
+  save('streak', { ...s, q })
+}
+export const stats = () => load('streak', { last: '', n: 0 })
 export function streak() {
   const s = load('streak', { last: '', n: 0 })
   return s.last === day() || s.last === day(Date.now() - D) ? s.n : 0

@@ -115,3 +115,27 @@ textarea:focus,input:focus,select:focus{
 .tone.ok{color:#2f7d4f;border-color:rgba(47,125,79,.35);background:rgba(47,125,79,.08)}
 .tone.bad{color:var(--wine);border-color:rgba(163,48,90,.35);background:rgba(163,48,90,.08)}
 .tone.x{color:var(--mute);border-style:dashed}
+
+/* ---- info, hati, tulis, progres ---- */
+header{align-items:center}
+.zhmark{display:inline-flex;align-items:center;gap:6px;margin-left:auto;margin-right:10px}
+.gbtn.mini{width:34px;height:34px}
+.gbtn.mini svg{width:18px;height:18px}
+.heart{color:var(--wine);opacity:.85;vertical-align:-2px}
+.love{display:flex;align-items:center;justify-content:center;gap:6px;margin-top:36px;font:italic 400 13px 'Bodoni Moda',serif;color:var(--mute);letter-spacing:.02em}
+.modal{position:absolute;inset:0;z-index:30;display:flex;align-items:flex-end;background:rgba(59,28,49,.35);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+.mbox{width:100%;max-height:86%;display:flex;flex-direction:column;background:var(--surface);border-radius:28px 28px 0 0;padding:18px 20px 0}
+.mhead{display:flex;justify-content:space-between;align-items:center}
+.mhead h2{font:italic 500 22px 'Bodoni Moda',serif;color:var(--wine)}
+.mbody{overflow:auto;padding:8px 0 calc(24px + env(safe-area-inset-bottom))}
+.mbody h3{margin:18px 0 6px;font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:var(--wine)}
+.mbody p{margin:0 0 10px;font-size:14px}
+.pad{position:relative;height:min(62vw,300px);margin-top:16px;background:var(--surface);border:1px solid var(--line);border-radius:24px;overflow:hidden;touch-action:none}
+.pad canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
+.pad .ghost{position:absolute;inset:0;display:grid;place-items:center;font-size:min(46vw,220px);color:var(--petal);opacity:.7;pointer-events:none}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
+.stat-box{display:flex;flex-direction:column;padding:14px 16px;background:var(--surface);border:1px solid var(--line);border-radius:18px}
+.stat-box b{font:italic 500 30px 'Bodoni Moda',serif;color:var(--wine)}
+.bars{display:flex;gap:8px;align-items:flex-end;height:96px;margin-top:10px}
+.bars div{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:4px}
+.bars i{width:100%;border-radius:8px;background:var(--petal)}

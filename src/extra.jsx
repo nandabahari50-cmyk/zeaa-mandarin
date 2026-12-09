@@ -3,7 +3,7 @@ import Speak from './Speak'
 import { stt, vision } from './api'
 import { judge, toneName } from './tone'
 import { b64, useMic } from './Rec'
-import { addCards, allCards, parse, sync, touch } from './store'
+import { addCards, allCards, bump, parse, sync, touch } from './store'
 
 export function Gate({ onDone }) {
   const [v, setV] = useState('')
@@ -46,7 +46,7 @@ export function Tones() {
       <div className="opts">
         {q.s.map((x, i) => (
           <button key={x[0]} className={'opt' + (done ? (i === q.i ? ' ok' : i === a ? ' bad' : '') : '')}
-            onClick={() => { if (!done) { setA(i); touch() } }}>{x[0]}, {x[2]}</button>
+            onClick={() => { if (!done) { setA(i); bump('tones', i === q.i); touch() } }}>{x[0]}, {x[2]}</button>
         ))}
       </div>
       {done && <>
@@ -81,7 +81,7 @@ export function Speech() {
       const t = han(c.zh)
       const clean = (h || '').trim()
       setR({ h: clean, s: clean ? Math.round((100 * lcs(t, han(clean))) / t.length) : -1, tone: tn })
-      touch()
+      bump('speech', clean && Math.round((100 * lcs(t, han(clean))) / t.length) >= 80); touch()
     } catch { setR({ h: '', s: -1 }) }
     setBusy(false)
   }, () => setR({ h: '', s: -2 }))
