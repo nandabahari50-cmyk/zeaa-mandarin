@@ -104,7 +104,7 @@ export function Speech() {
           <p className="mute">
             {r.tone.list.map((p, i) => (
               <span key={i} className={'tone' + (p.h === 0 ? ' x' : p.e === 5 || p.e === p.h ? ' ok' : ' bad')}>
-                {p.e === 5 ? 'netral' : toneName(p.e)} → {toneName(p.h)}
+                {i + 1}. {p.e === 5 ? 'netral' : toneName(p.e)}{p.e === 5 || p.e === p.h ? '' : ' → ' + toneName(p.h)}
               </span>
             ))}
           </p>
