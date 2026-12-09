@@ -1,0 +1,49 @@
+:root{--bg:#f1e5ec;--surface:#fbf6f9;--ink:#3b1c31;--mute:#8a6a7d;--wine:#a3305a;--petal:#dcbccb;--line:#e3cfda}
+*{box-sizing:border-box;margin:0}
+[hidden]{display:none!important}
+html,body,#root{height:100%}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 'DM Sans',system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+button,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none}
+:focus-visible{outline:2px solid var(--wine);outline-offset:2px}
+.zh,.zhmark{font-family:'Noto Serif SC',serif}
+.mute{color:var(--mute);font-size:14px}
+
+.app{max-width:560px;margin:0 auto;height:100dvh;display:flex;flex-direction:column;padding-top:env(safe-area-inset-top)}
+header{display:flex;justify-content:space-between;align-items:baseline;padding:16px 24px 4px}
+.mark{font:italic 500 24px 'Bodoni Moda',serif;color:var(--wine)}
+.zhmark{font-size:13px;letter-spacing:.2em;color:var(--mute)}
+main{flex:1;min-height:0;display:flex;flex-direction:column}
+main>div{flex:1;min-height:0;display:flex;flex-direction:column}
+main>div>section{flex:1;min-height:0;display:flex;flex-direction:column}
+nav{display:flex;border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+nav button{flex:1;padding:14px 0;color:var(--mute)}
+nav button.on{color:var(--wine);font-weight:600;box-shadow:inset 0 2px 0 var(--wine)}
+
+.btn{padding:12px 20px;border-radius:999px;background:var(--wine);color:#fff;font-weight:500}
+.btn.ghost{background:none;color:var(--ink);border:1px solid var(--petal)}
+.btn:disabled{opacity:.5}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:28px}
+.spk{min-width:36px;height:36px;padding:0 12px;border-radius:999px;border:1px solid var(--wine);color:var(--wine);font-size:13px;margin-top:12px}
+
+.home{padding:24px;overflow:auto}
+.home h1{font:italic 500 clamp(64px,22vw,104px)/.95 'Bodoni Moda',serif;color:var(--wine);margin:20px 0 14px}
+.lead{color:var(--mute);max-width:28ch}
+.today{margin-top:40px;padding-left:18px;border-left:2px solid var(--petal)}
+.today .zh{font-size:30px;line-height:1.35;margin-top:6px}
+.py{color:var(--wine);font-size:15px}
+.foot{margin-top:auto;padding-top:40px}
+
+.log{flex:1;overflow:auto;padding:16px 20px;display:flex;flex-direction:column;gap:12px}
+.msg{max-width:86%;padding:12px 16px;white-space:pre-wrap}
+.msg.user{align-self:flex-end;background:var(--wine);color:#fff;border-radius:20px 20px 4px 20px}
+.msg.assistant{align-self:flex-start;background:var(--surface);border:1px solid var(--line);border-radius:20px 20px 20px 4px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;padding:0 20px 10px}
+.chips button{border:1px solid var(--petal);border-radius:999px;padding:8px 14px;font-size:14px}
+.composer{display:flex;gap:8px;align-items:flex-end;padding:10px 16px 14px}
+.composer textarea{flex:1;resize:none;max-height:120px;background:var(--surface);border:1px solid var(--petal);border-radius:18px;padding:11px 14px;font-size:16px}
+
+.cards{padding:24px}
+.card{flex:1;max-height:360px;margin:16px 0 0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;text-align:center;padding:28px;background:var(--surface);border:1px solid var(--line);border-radius:28px 28px 28px 6px;cursor:pointer}
+.card .zh{font-size:38px;line-height:1.3}
+.meaning{font-weight:500}
