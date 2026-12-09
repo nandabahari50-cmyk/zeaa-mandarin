@@ -142,6 +142,13 @@ export default async function handler(req, res) {
     const sayMatch = /\[\[SAY:\s*([^\]]+?)\s*\]\]/i.exec(reply);
     const say = sayMatch ? sayMatch[1].trim().slice(0, 200) : '';
     reply = reply.replace(/\[\[SAY:\s*([^\]]+?)\s*\]\]/gi, '$1').replace(/\[\[VOICE\]\]/gi, '').trim();
+    // marka yang berdiri sendiri di baris baru meninggalkan baris dobel, buang
+    const baris = reply.split('\n').map((x) => x.trim()).filter(Boolean);
+    const sudah = new Set();
+    reply = baris
+      .filter((x) => (sudah.has(x) ? false : (sudah.add(x), true)))
+      .join('\n')
+      .trim();
     return res.status(200).json({ reply, say, voice: marka || mintaSuara, sumber: sumber.map(({ judul, url }) => ({ judul, url })) });
   } catch (e) {
     return res.status(502).json({ error: 'chat gagal', detail: String(e).slice(0, 200) });
