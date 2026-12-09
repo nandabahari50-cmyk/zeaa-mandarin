@@ -103,6 +103,23 @@ const TOOLS = [
   {
     type: 'function',
     function: {
+      name: 'simpan_kartu',
+      description:
+        'Simpan satu kalimat Mandarin sebagai kartu kosakata Zeaa. Pakai kalau dia bilang mau menyimpan, minta dicatat, atau setelah kamu mengajarkan frasa baru yang penting untuk dihafal.',
+      parameters: {
+        type: 'object',
+        properties: {
+          zh: { type: 'string', description: 'hanzi, contoh: 我很好' },
+          py: { type: 'string', description: 'pinyin bernada, contoh: wǒ hěn hǎo' },
+          id: { type: 'string', description: 'arti dalam bahasa Indonesia' },
+        },
+        required: ['zh', 'py', 'id'],
+      },
+    },
+  },
+  {
+    type: 'function',
+    function: {
       name: 'ingat_progres',
       description: 'Baca ulang ringkasan data belajar Zeaa (streak, kartu rapuh, hasil latihan) kalau kamu butuh menyebut angka yang benar.',
       parameters: { type: 'object', properties: {} },
@@ -153,6 +170,7 @@ export default async function handler(req, res) {
   const pesan = [{ role: 'system', content: mem ? SYSTEM_PROMPT + '\n\n' + mem : SYSTEM_PROMPT }, ...riwayat];
   const suara = [];
   const sumber = [];
+  const kartu = [];
   let reply = '';
 
   try {
@@ -188,6 +206,16 @@ export default async function handler(req, res) {
             hasil = { ok: true, kueri: k, hasil: h.map((x) => ({ judul: x.judul, url: x.url, cuplikan: x.cuplikan })) };
           } catch (e) {
             hasil = { ok: false, error: String(e).slice(0, 120) };
+          }
+        } else if (nama === 'simpan_kartu') {
+          const zh = String(args.zh || '').trim().slice(0, 24);
+          const py = String(args.py || '').trim().slice(0, 60);
+          const id = String(args.id || '').trim().slice(0, 120);
+          if (/[\u4e00-\u9fff]/.test(zh) && py && id) {
+            kartu.push({ zh, py, id, ai: true });
+            hasil = { ok: true, disimpan: zh };
+          } else {
+            hasil = { ok: false, error: 'data kartu tidak lengkap' };
           }
         } else if (nama === 'ingat_progres') {
           hasil = { ok: true, ringkasan: mem || 'belum ada data' };
@@ -250,6 +278,7 @@ export default async function handler(req, res) {
     return res.status(200).json({
       reply,
       suara: uniq,
+      kartu: kartu.slice(0, 3),
       say: uniq[0]?.teks || '',
       voice: uniq.length > 0,
       sumber: sum.slice(0, 5),

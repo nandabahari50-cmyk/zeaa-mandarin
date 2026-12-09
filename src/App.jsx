@@ -1,11 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { aiCards, chat, hariIni, planHarian, stt, ttsBlob } from './api'
+import { aiCards, chat, hariIni, planHarian, stt, ttsBlob, vision } from './api'
 import { b64, useMic } from './Rec'
 import { cards, milestones, notes, show, starters } from './data'
 import { addCards, allCards, bump, dueCards, grade, load, parse, save, streak, sync, touch } from './store'
 import Speak from './Speak'
 import { Gate, Photo, Speech, Tones } from './extra'
 import { Info, Love, Progress, Write, Heart } from './more'
+import Pinyin from './pinyin'
 import './styles.css'
 
 // diketik pelan pelan setiap kali Beranda dibuka, seperti pesan yang baru datang
@@ -137,11 +138,30 @@ function Tutor() {
           if (blob) msg.audio = URL.createObjectURL(blob)
         } catch {}
       }
+      if (Array.isArray(res.kartu) && res.kartu.length) {
+        addCards(res.kartu)
+        msg.kartu = res.kartu.length
+      }
       put([...next, msg])
     } catch {
       put([...next, { role: 'assistant', err: true, content: 'Tidak tersambung ke server. Cek koneksi, lalu kirim ulang.' }])
     }
     setBusy(false)
+  }
+
+  const fotoRef = useRef(null)
+  async function kirimFoto(f) {
+    if (!f || busy) return
+    setBusy(true)
+    try {
+      const kecil = await kecilkan(f)
+      const teks = String((await vision(kecil)) || '').trim()
+      setBusy(false)
+      await send('[foto] ' + (teks || 'foto terkirim, tapi tulisannya tidak terbaca'))
+    } catch {
+      setBusy(false)
+      put([...msgs, { role: 'assistant', err: true, content: 'fotonya gagal dibaca. coba foto ulang dengan cahaya lebih terang.' }])
+    }
   }
 
   const mic = useMic(async (blob) => {
@@ -193,12 +213,15 @@ function Tutor() {
       {!cur && <div className="chips">{(load('daily', {}).starters?.length ? load('daily', {}).starters : starters).map((s) => <button key={s} onClick={() => send(s)}>{s}</button>)}</div>}
       {(hear || mic.on) && <p className="mute" style={{ padding: '0 16px' }}>{mic.on ? 'Merekam… ketuk Selesai kalau sudah.' : hear}</p>}
       <div className="composer">
+        <button className="gbtn" onClick={() => fotoRef.current?.click()} disabled={busy} aria-label="Kirim foto">{I.photo}</button>
         <button className={'gbtn' + (mic.on ? ' rec' : '')} onClick={mic.toggle} disabled={busy} aria-label={mic.on ? 'Selesai merekam' : 'Rekam VN'}>{mic.on ? I.stop : I.mic}</button>
         <textarea
           rows={1} value={text} placeholder="Tulis dalam Indonesia atau Mandarin"
           onChange={(e) => setText(e.target.value)}
           onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(text) } }}
         />
+        <input ref={fotoRef} type="file" accept="image/*" style={{ display: 'none' }}
+          onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; kirimFoto(f) }} />
         <button className="gbtn send" onClick={() => send(text)} disabled={busy || !text.trim()} aria-label="Kirim">{I.up}</button>
       </div>
     </section>
@@ -316,11 +339,11 @@ function Quiz() {
   return (
     <>
       <div className="bar seg">
-        {[['listen', 'Dengar'], ['tones', 'Nada'], ['speech', 'Ucap'], ['write', 'Tulis']].map(([k, l]) => (
+        {[['listen', 'Dengar'], ['tones', 'Nada'], ['pinyin', 'Pinyin'], ['speech', 'Ucap'], ['write', 'Tulis']].map(([k, l]) => (
           <button key={k} className={'btn ghost' + (m === k ? ' on' : '')} onClick={() => setM(k)}>{l}</button>
         ))}
       </div>
-      {m === 'listen' ? <Listen /> : m === 'tones' ? <Tones /> : m === 'write' ? <Write /> : <Speech />}
+      {m === 'listen' ? <Listen /> : m === 'tones' ? <Tones /> : m === 'pinyin' ? <Pinyin /> : m === 'write' ? <Write /> : <Speech />}
     </>
   )
 }
@@ -346,6 +369,7 @@ function Show() {
 
 const ic = (d) => <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{d}</svg>
 const I = {
+  photo: <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 8.5h3l1.6-2h6.8L17 8.5h3a1 1 0 011 1v8a1 1 0 01-1 1H4a1 1 0 01-1-1v-8a1 1 0 011-1z"/><circle cx="12" cy="13" r="3.2"/></svg>,
   home: ic(<><path d="M4 11l8-7 8 7" /><path d="M6 10v10h12V10" /></>),
   chat: ic(<path d="M5 5h14a2 2 0 012 2v8a2 2 0 01-2 2H11l-5 4v-4H5a2 2 0 01-2-2V7a2 2 0 012-2z" />),
   cards: ic(<><rect x="4" y="7" width="16" height="13" rx="3" /><path d="M7 4h10" /></>),
@@ -359,6 +383,21 @@ const I = {
   info: ic(<><circle cx="12" cy="12" r="9" /><path d="M12 11v6M12 7.5v.01" /></>),
   up: ic(<path d="M12 19V5M6 11l6-6 6 6" />),
 }
+async function kecilkan(file, maks = 1280) {
+  const bmp = await new Promise((ok, no) => {
+    const img = new Image()
+    img.onload = () => ok(img)
+    img.onerror = no
+    img.src = URL.createObjectURL(file)
+  })
+  const skala = Math.min(1, maks / Math.max(bmp.width, bmp.height))
+  const c = document.createElement('canvas')
+  c.width = Math.round(bmp.width * skala)
+  c.height = Math.round(bmp.height * skala)
+  c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height)
+  return c.toDataURL('image/jpeg', 0.82).split(',')[1]
+}
+
 const tabs = [['home', 'Beranda', I.home], ['tutor', 'Baobei', I.chat], ['cards', 'Kosakata', I.cards], ['quiz', 'Latih', I.quiz], ['prog', 'Progres', I.chart], ['show', 'Alat', I.tool]]
 
 export default function App() {
