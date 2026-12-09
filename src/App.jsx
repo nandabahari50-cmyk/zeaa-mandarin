@@ -403,12 +403,26 @@ function Show() {
     </div>
   )
   return (
-    <section className="cards">
-      <Photo />
-      <p className="lead">Tunjukkan layar ini ke orang lain kalau kamu belum bisa bicara.</p>
-      <div className="list">
-        {show.map((x) => <button key={x.zh} onClick={() => setS(x)}><span>{x.id}</span><span className="zh">{x.zh}</span></button>)}
+    <section className="cards alat">
+      <div className="alat-card">
+        <div>
+          <p className="h2" style={{ marginTop: 0 }}>Foto jadi kalimat</p>
+          <p className="mute">foto menu, papan, atau label. Baobei bacakan artinya.</p>
+        </div>
+        <Photo />
       </div>
+
+      <p className="h2">Kalimat tunjuk</p>
+      <p className="mute">tunjukkan layar ini kalau kamu belum bisa bicara</p>
+      <div className="tunjuk-grid">
+        {show.map((x) => (
+          <button key={x.zh} className="tunjuk-card" onClick={() => setS(x)}>
+            <span className="zh-sm">{x.zh}</span>
+            <span className="mute">{x.id}</span>
+          </button>
+        ))}
+      </div>
+
       <Frasa />
     </section>
   )

@@ -120,25 +120,30 @@ export function Frasa() {
   }
 
   return (
-    <section className="cards">
-      <div className="bar seg">
-        {KAT.map((k) => <button key={k} className={'btn ghost' + (kat === k ? ' on' : '')} onClick={() => setKat(k)}>{LABEL[k]}</button>)}
+    <>
+      <p className="h2">Frasa penyelamat</p>
+      <p className="mute">30 frasa yang paling sering dipakai. ketuk ▶ untuk dengar.</p>
+      <div className="pills">
+        {KAT.map((k) => (
+          <button key={k} className={'pill' + (kat === k ? ' on' : '')} onClick={() => setKat(k)}>{LABEL[k]}</button>
+        ))}
       </div>
-      <p className="mute">30 frasa yang paling sering dipakai. ketuk ▶ untuk dengar, simpan kalau mau diulang otomatis.</p>
       <div className="frasa-list">
         {daftar.map((f) => (
-          <div key={f[1]} className="frasa-item">
-            <div>
-              <p className="zh-sm">{f[1]}</p>
+          <div key={f[1]} className="frasa-row">
+            <div className="fx">
+              <p className="zh-md">{f[1]}</p>
               <p className="mute">{f[2]} · {f[3]}</p>
             </div>
-            <div className="row">
+            <div className="fa">
               <Speak text={f[1]} />
-              <button className="btn ghost" onClick={() => simpanSatu(f)} disabled={!!simpan[f[1]]}>{simpan[f[1]] ? 'tersimpan' : '+ kartu'}</button>
+              <button className={'mini' + (simpan[f[1]] ? ' done' : '')} onClick={() => simpanSatu(f)} disabled={!!simpan[f[1]]}>
+                {simpan[f[1]] ? 'tersimpan' : '+ kartu'}
+              </button>
             </div>
           </div>
         ))}
       </div>
-    </section>
+    </>
   )
 }

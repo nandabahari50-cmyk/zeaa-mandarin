@@ -177,7 +177,7 @@ export function Photo() {
   return (
     <div className="photo">
       <input ref={ref} type="file" accept="image/*" capture="environment" hidden onChange={pick} />
-      <button className="btn" onClick={() => ref.current.click()} disabled={st?.busy}>{st?.busy ? 'Membaca…' : 'Foto → terjemah'}</button>
+      <button className="btn" onClick={() => ref.current.click()} disabled={st?.busy}>{st?.busy ? 'Membaca…' : 'Pilih foto'}</button>
       {st?.err && <p className="mute">Gagal membaca foto. Coba lagi.</p>}
       {st?.reply && (
         <div className="msg assistant">
