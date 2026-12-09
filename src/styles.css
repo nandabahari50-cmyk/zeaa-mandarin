@@ -229,3 +229,18 @@ header{align-items:center}
 .fa{display:flex;align-items:center;gap:6px;flex:none}
 .mini{padding:8px 11px;border-radius:12px;border:1px solid var(--glass-edge);background:transparent;color:var(--wine);font-size:11.5px;white-space:nowrap}
 .mini.done{color:var(--mute);border-style:dashed}
+
+/* penyempurnaan tab Alat */
+.alat{padding-bottom:96px}
+.tunjuk-card{min-height:104px;justify-content:space-between;padding:14px 14px 12px}
+.tunjuk-card .zh-sm{font-size:18px;line-height:1.35}
+.tunjuk-card .mute{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:11.5px}
+.pills{flex-wrap:wrap;overflow:visible;gap:8px;margin:10px 0 2px}
+.frasa-row .mute,.tunjuk-card .mute{color:#7a6270}
+.frasa-row .mute{font-size:12px}
+.zh-md,.zh-sm{font-family:inherit}
+
+/* samakan tinggi kartu & beri ruang untuk nav mengambang */
+.tunjuk-grid{grid-auto-rows:1fr}
+.tunjuk-card{height:100%}
+.alat{padding-bottom:calc(132px + env(safe-area-inset-bottom))}
