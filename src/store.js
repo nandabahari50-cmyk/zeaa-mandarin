@@ -44,7 +44,7 @@ export function streak() {
 
 // Ambil baris "汉字 (pinyin) — arti" dari balasan Bao Bao.
 export const parse = (t) =>
-  [...t.matchAll(/([\u4e00-\u9fff，。？！、]+)\s*[（(]([^)）]+)[)）]\s*[—–-]+\s*([^\n]+)/g)]
+  [...String(t ?? '').matchAll(/([\u4e00-\u9fff，。？！、]+)\s*[（(]([^)）]+)[)）]\s*[—–-]+\s*([^\n]+)/g)]
     .map((m) => ({ zh: m[1].trim(), py: m[2].trim(), id: m[3].trim() }))
 
 // Saat buka app: data server menang; kalau server belum punya, data lokal diunggah.

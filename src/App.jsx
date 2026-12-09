@@ -47,11 +47,22 @@ function Tutor() {
   const end = useRef(null)
   const cur = chats.find((c) => c.id === id)
   const msgs = cur?.m ?? FRESH
-  useEffect(() => save('chats', chats.map((c) => ({ ...c, m: c.m.map(({ url, ...r }) => r) }))), [chats])
-  useEffect(() => end.current?.scrollIntoView({ behavior: 'smooth' }), [msgs, busy])
+  // Kurung kurawal wajib: tanpa itu arrow mengembalikan nilai, dan React 18
+  // menganggap nilai balik effect sebagai cleanup lalu memanggilnya
+  // ("destroy is not a function") sehingga seluruh halaman jadi kosong.
+  useEffect(() => {
+    save('chats', chats.map((c) => ({ ...c, m: c.m.map(({ url, ...r }) => r) })))
+  }, [chats])
+  useEffect(() => {
+    end.current?.scrollIntoView({ behavior: 'smooth' })
+  }, [msgs, busy])
 
   const put = (m) => setChats((cs) =>
-    [{ id, t: m.find((x) => x.role === 'user').content.slice(0, 26), m }, ...cs.filter((c) => c.id !== id)].slice(0, 30))
+    [{
+      id,
+      t: String(m.find((x) => x.role === 'user')?.content || 'Chat baru').slice(0, 26),
+      m,
+    }, ...cs.filter((c) => c.id !== id)].slice(0, 30))
   const del = () => {
     if (!confirm('Hapus chat ini?')) return
     setChats((cs) => cs.filter((c) => c.id !== id)); setId(newId())
@@ -64,7 +75,8 @@ function Tutor() {
     put(next); setText(''); setBusy(true); touch()
     try {
       const history = next.filter((m) => !m.local && !m.err).map(({ role, content, vn }) => ({ role, content: vn ? '[VN] ' + content : content }))
-      put([...next, { role: 'assistant', content: await chat(history) }])
+      const reply = await chat(history)
+      put([...next, { role: 'assistant', content: reply || 'Maaf, balasannya kosong. Coba kirim lagi.' }])
     } catch {
       put([...next, { role: 'assistant', err: true, content: 'Tidak tersambung ke server. Cek koneksi, lalu kirim ulang.' }])
     }
