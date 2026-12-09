@@ -13,10 +13,10 @@ import './styles.css'
 function Mengetik() {
   return (
     <div className="msg assistant ngetik" role="status" aria-label="Baobei sedang mengetik">
-      <span className="nada n1">ˉ</span>
-      <span className="nada n2">ˊ</span>
-      <span className="nada n3">ˇ</span>
-      <span className="nada n4">ˋ</span>
+      <svg className="nada n1" viewBox="0 0 16 12" width="16" height="12" aria-hidden="true"><path d="M3 9h10" /></svg>
+      <svg className="nada n2" viewBox="0 0 16 12" width="16" height="12" aria-hidden="true"><path d="M3 10L13 3" /></svg>
+      <svg className="nada n3" viewBox="0 0 16 12" width="16" height="12" aria-hidden="true"><path d="M3 4q5 9 10 0" /></svg>
+      <svg className="nada n4" viewBox="0 0 16 12" width="16" height="12" aria-hidden="true"><path d="M3 3l10 7" /></svg>
       <em>lagi ngetik</em>
     </div>
   )

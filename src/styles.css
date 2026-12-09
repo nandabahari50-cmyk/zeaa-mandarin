@@ -164,7 +164,7 @@ header{align-items:center}
 
 /* --- indikator Baobei sedang mengetik: kontur empat nada --- */
 .ngetik{display:flex;align-items:center;gap:6px}
-.ngetik .nada{font-size:18px;line-height:1;color:var(--wine);opacity:.55}
+.ngetik .nada{stroke:var(--wine);stroke-width:2.2;fill:none;stroke-linecap:round;opacity:.55}
 .ngetik em{margin-left:6px;font-size:11px;letter-spacing:.06em;color:var(--mute);font-style:normal}
 .n1{animation:nada1 1.8s ease-in-out infinite}
 .n2{animation:nada2 1.8s ease-in-out infinite;animation-delay:.15s}
