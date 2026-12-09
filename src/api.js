@@ -20,6 +20,8 @@ export const chat = async (messages) => (await (await post('/api/chat', { messag
 export const vision = async (image) => (await (await post('/api/vision', { image })).json()).reply
 export const stt = async (audio, mime) => (await (await post('/api/stt', { audio, mime })).json()).text
 export const aiCards = async (payload) => (await (await post('/api/cards', payload)).json()).cards
+export const hariIni = () => new Date().toISOString().slice(0, 10)
+export const planHarian = async (payload = {}) => (await post('/api/plan', payload)).json()
 export const pull = async () => (await call('/api/kv', 'GET')).json()
 export const push = (k, v) => call('/api/kv/' + k, 'PUT', { v })
 

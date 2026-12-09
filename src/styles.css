@@ -143,3 +143,7 @@ header{align-items:center}
 /* ---- baris tombol yang bisa membungkus ---- */
 .row.wrap{flex-wrap:wrap;gap:8px}
 .row.wrap .mute{flex-basis:100%;margin:0}
+
+/* ---- rencana harian dari AI ---- */
+.plan{margin:6px 0 0;padding-left:18px;color:var(--ink);font-size:14px;line-height:1.5}
+.plan li{margin:2px 0}

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { aiCards, chat, stt } from './api'
+import { aiCards, chat, hariIni, planHarian, stt } from './api'
 import { b64, useMic } from './Rec'
 import { cards, milestones, notes, show, starters } from './data'
 import { addCards, allCards, bump, dueCards, grade, load, parse, save, streak, sync, touch } from './store'
@@ -13,12 +13,29 @@ function Home({ go }) {
   const c = cards[d % cards.length]
   const n = dueCards(load('srs', {})).length
   const s = streak()
+  const [plan, setPlan] = useState(() => load('daily', null))
+
+  // Baobei yang menyusun agenda hari ini, bukan daftar tetap di kode
+  useEffect(() => {
+    if (plan && plan.dibuat === hariIni()) return
+    planHarian({}).then((p) => { if (p && p.note) { save('daily', p); setPlan(p) } }).catch(() => {})
+  }, [])
+
+  const pesan = (plan && plan.note) || milestones[s] || notes[d % notes.length]
   return (
     <section className="home">
       <h1>Zeaa</h1>
       <p className="lead">Satu kalimat sehari. Sisanya kebiasaan.</p>
-      <p className="note">{milestones[s] || notes[d % notes.length]}</p>
+      <p className="note">{pesan}</p>
       <p className="mute stat">{s > 0 ? `${s} hari berturut-turut. ` : 'Mulai streak hari ini. '}{n} kartu menunggu.</p>
+      {plan && plan.plan && plan.plan.length > 0 && (
+        <div className="today">
+          <p className="mute">Rencana hari ini{plan.fokus ? ` · ${plan.fokus}` : ''}</p>
+          <ul className="plan">
+            {plan.plan.map((x, i) => <li key={i}>{x}</li>)}
+          </ul>
+        </div>
+      )}
       <div className="today">
         <p className="mute">Kalimat hari ini</p>
         <p className="zh">{c.zh}</p>
@@ -119,7 +136,7 @@ function Tutor() {
         {busy && <div className="msg assistant"><p>…</p></div>}
         <div ref={end} />
       </div>
-      {!cur && <div className="chips">{starters.map((s) => <button key={s} onClick={() => send(s)}>{s}</button>)}</div>}
+      {!cur && <div className="chips">{(load('daily', {}).starters?.length ? load('daily', {}).starters : starters).map((s) => <button key={s} onClick={() => send(s)}>{s}</button>)}</div>}
       {(hear || mic.on) && <p className="mute" style={{ padding: '0 16px' }}>{mic.on ? 'Merekam… ketuk Selesai kalau sudah.' : hear}</p>}
       <div className="composer">
         <button className={'gbtn' + (mic.on ? ' rec' : '')} onClick={mic.toggle} disabled={busy} aria-label={mic.on ? 'Selesai merekam' : 'Rekam VN'}>{mic.on ? I.stop : I.mic}</button>
@@ -141,6 +158,16 @@ function Cards() {
   const [msg, setMsg] = useState('')
   const due = dueCards(p)
   const c = due[0]
+
+  // kalau stok menipis, kartu dari rencana harian AI langsung dimasukkan
+  useEffect(() => {
+    const daily = load('daily', null)
+    if (!daily || daily.dipakai === hariIni()) return
+    if (due.length >= 5 || !Array.isArray(daily.kartu) || !daily.kartu.length) return
+    addCards(daily.kartu)
+    save('daily', { ...daily, dipakai: hariIni() })
+    setP(load('srs', {}))
+  }, [])
 
   // kartu baru disusun AI sesuai topik yang dia butuh, bukan cuma isi bawaan
   const more = async (topic) => {
