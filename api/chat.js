@@ -155,7 +155,15 @@ export default async function handler(req, res) {
     // yang menentukan adalah marka dari Baobei sendiri. server tidak menebak.
     // cadangan hanya dipakai kalau marka benar benar tidak ada.
     const dariMarka = sayMatch ? String(sayMatch[1]).replace(/\s+/g, ' ').trim().slice(0, 120) : '';
-    const say = dariMarka || frasaTerakhir(reply);
+    // kalimat yang benar benar diajarkan = hanzi terakhir sebelum tanda kurung pinyin
+    const diajar = (() => {
+      const m = [...reply.matchAll(/([\u4e00-\u9fff][\u4e00-\u9fff，、。！？…·]*)\s*[（(]/g)];
+      return m.length ? m[m.length - 1][1].replace(/[，、。！？…·\s]+$/, '').trim() : '';
+    })();
+    let say = dariMarka || frasaTerakhir(reply);
+    // pemeriksaan kewajaran: kalau marka cuma potongan (misal 你 dari 我很好，谢谢，你呢),
+    // pakai kalimat lengkap yang tertulis. bukan menebak, cuma membandingkan
+    if (diajar && say && diajar !== say && diajar.includes(say)) say = diajar;
     // marka SAY: kalau frasanya sudah tertulis sebelumnya, marka dibuang saja.
     // kalau belum (model menaruh marka di baris sendiri), frasa dimunculkan.
     reply = reply.replace(/\[\[SAY:\s*([^\]]+?)\s*\]\]/gi, (m, p1, off, whole) => {
