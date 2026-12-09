@@ -4,7 +4,7 @@ import { guard, body, kvGetAll, CHAT_BASE, CHAT_KEY, CHAT_MODEL } from './_lib.j
 
 // Ringkasan kondisi belajar Zeaa, dirangkum dari semua tab:
 // kartu (srs), latihan (listen/tones/speech/write), streak, dan jejak aktivitas.
-// Ini yang bikin Bao Bao terasa ingat, bukan cuma sopan.
+// Ini yang bikin Baobei terasa ingat, bukan cuma sopan.
 const NAMA = { listen: 'dengar', tones: 'nada', speech: 'ucap', write: 'tulis', kartu: 'kartu' };
 
 function memoriku(doc) {

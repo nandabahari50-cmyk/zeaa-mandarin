@@ -12,18 +12,18 @@ export const Love = () => <p className="love"><Heart /> made with love from your
 
 const HELP = [
   ['Beranda', [
-    ['Ngobrol dengan Bao Bao', 'Pindah ke tutor AI untuk latihan ngobrol.'],
+    ['Ngobrol dengan Baobei', 'Pindah ke tutor AI untuk latihan ngobrol.'],
     ['Latih kartu', 'Buka kartu kosakata yang waktunya diulang.'],
     ['▶ di kalimat hari ini', 'Memutar suara kalimat Mandarin.'],
   ]],
-  ['Bao Bao (tutor)', [
+  ['Baobei (tutor)', [
     ['Kotak pilihan chat di atas', 'Pindah ke chat lama.'],
     ['+ (plus)', 'Mulai chat baru.'],
     ['Tempat sampah', 'Hapus chat yang sedang dibuka.'],
     ['Mikrofon', 'Ketuk untuk mulai rekam VN, ketuk lagi (kotak) untuk selesai dan kirim.'],
     ['Panah atas', 'Kirim pesan. Bisa juga tekan Enter.'],
-    ['▶ dan ▶ Pelan', 'Dengarkan balasan Bao Bao, normal atau pelan.'],
-    ['Ajari ucapan', 'Minta Bao Bao jelaskan cara baca per suku kata dan nada.'],
+    ['▶ dan ▶ Pelan', 'Dengarkan balasan Baobei, normal atau pelan.'],
+    ['Ajari ucapan', 'Minta Baobei jelaskan cara baca per suku kata dan nada.'],
     ['+ Kartu', 'Simpan kalimat dari balasan ke Kosakata.'],
   ]],
   ['Kosakata', [
@@ -41,7 +41,7 @@ const HELP = [
     ['Angka dan grafik', 'Streak, kartu yang sudah hafal, aktivitas 7 hari, dan skor tiap jenis latihan.'],
   ]],
   ['Alat', [
-    ['Foto → terjemah', 'Foto tulisan Mandarin (menu, papan, label), Bao Bao menerjemahkan.'],
+    ['Foto → terjemah', 'Foto tulisan Mandarin (menu, papan, label), Baobei menerjemahkan.'],
     ['Daftar kalimat', 'Ketuk satu kalimat untuk layar besar. Tunjukkan ke orang saat belum bisa bicara.'],
   ]],
 ]

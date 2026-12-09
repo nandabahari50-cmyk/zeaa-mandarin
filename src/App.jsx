@@ -27,7 +27,7 @@ function Home({ go }) {
         <Speak text={c.zh} />
       </div>
       <div className="row">
-        <button className="btn" onClick={() => go('tutor')}>Ngobrol dengan Bao Bao</button>
+        <button className="btn" onClick={() => go('tutor')}>Ngobrol dengan Baobei</button>
         <button className="btn ghost" onClick={() => go('cards')}>Latih kartu</button>
       </div>
       <p className="mute" style={{ fontSize: 10, opacity: 0.45, marginTop: 14 }}>
@@ -38,7 +38,7 @@ function Home({ go }) {
   )
 }
 
-const hello = { role: 'assistant', local: true, content: '你好，Zeaa！(Nǐ hǎo) Halo! Hari ini mau latihan apa?' }
+const hello = { role: 'assistant', local: true, content: '你好，Zeaa！(Nǐ hǎo) Halo! Aku Baobei. Mau latihan apa hari ini?' }
 const FRESH = [hello]
 const newId = () => Date.now().toString(36)
 
@@ -160,7 +160,7 @@ function Cards() {
   const gen = (
     <div className="row wrap">
       <button className="btn ghost" onClick={() => more('')} disabled={busy}>
-        {busy ? 'Menyusun…' : 'Kartu baru dari Bao Bao'}
+        {busy ? 'Menyusun…' : 'Kartu baru dari Baobei'}
       </button>
       <button className="btn ghost" onClick={() => more('kantor dan rapat')} disabled={busy}>Kantor</button>
       <button className="btn ghost" onClick={() => more('makan, menu, pesan makanan')} disabled={busy}>Makan</button>
@@ -172,7 +172,7 @@ function Cards() {
   if (!c) return (
     <section className="cards">
       <p className="lead">Semua kartu sudah selesai untuk sekarang.</p>
-      <p className="mute">Tambah kartu baru, atau ngobrol dengan Bao Bao.</p>
+      <p className="mute">Tambah kartu baru, atau ngobrol dengan Baobei.</p>
       {gen}
     </section>
   )
@@ -276,7 +276,7 @@ const I = {
   info: ic(<><circle cx="12" cy="12" r="9" /><path d="M12 11v6M12 7.5v.01" /></>),
   up: ic(<path d="M12 19V5M6 11l6-6 6 6" />),
 }
-const tabs = [['home', 'Beranda', I.home], ['tutor', 'Bao Bao', I.chat], ['cards', 'Kosakata', I.cards], ['quiz', 'Latih', I.quiz], ['prog', 'Progres', I.chart], ['show', 'Alat', I.tool]]
+const tabs = [['home', 'Beranda', I.home], ['tutor', 'Baobei', I.chat], ['cards', 'Kosakata', I.cards], ['quiz', 'Latih', I.quiz], ['prog', 'Progres', I.chart], ['show', 'Alat', I.tool]]
 
 export default function App() {
   const [tab, setTab] = useState('home')

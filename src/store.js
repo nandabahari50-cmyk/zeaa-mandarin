@@ -65,7 +65,7 @@ export function streak() {
   return s.last === day() || s.last === day(Date.now() - D) ? s.n : 0
 }
 
-// Ambil baris "汉字 (pinyin) — arti" dari balasan Bao Bao.
+// Ambil baris "汉字 (pinyin) — arti" dari balasan Baobei.
 export const parse = (t) =>
   [...String(t ?? '').matchAll(/([\u4e00-\u9fff，。？！、]+)\s*[（(]([^)）]+)[)）]\s*[—–-]+\s*([^\n]+)/g)]
     .map((m) => ({ zh: m[1].trim(), py: m[2].trim(), id: m[3].trim() }))
