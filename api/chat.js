@@ -1,11 +1,10 @@
-// POST /api/chat  { messages } -> { reply }
+// POST /api/chat { messages } -> { reply, suara, voice, sumber }
+// Baobei punya tool: dia sendiri yang memutuskan kapan mengirim pesan suara
+// (dan isi persisnya) dan kapan mencari di web, bukan ditebak dari teks.
 import { cari } from './search.js';
 import { SYSTEM_PROMPT } from '../server/system-prompt.js';
 import { guard, body, kvGetAll, CHAT_BASE, CHAT_KEY, CHAT_MODEL } from './_lib.js';
 
-// Ringkasan kondisi belajar Zeaa, dirangkum dari semua tab:
-// kartu (srs), latihan (listen/tones/speech/write), streak, dan jejak aktivitas.
-// Ini yang bikin Baobei terasa ingat, bukan cuma sopan.
 const NAMA = { listen: 'dengar', tones: 'nada', speech: 'ucap', write: 'tulis', kartu: 'kartu' };
 
 function memoriku(doc) {
@@ -24,7 +23,6 @@ function memoriku(doc) {
     const rapuh = zhKeys.filter((k) => step(k) === 0);
     const due = zhKeys.filter((k) => (srs[k]?.due ?? 0) <= now).length;
 
-    // aktivitas 7 hari terakhir per jenis latihan
     const week = log.filter((e) => now - (e.t || 0) <= 7 * D);
     const per = {};
     for (const e of week) {
@@ -33,11 +31,8 @@ function memoriku(doc) {
       per[k].n += 1;
       if (e.ok) per[k].ok += 1;
     }
-    const lab = Object.entries(per)
-      .map(([k, v]) => `${k} ${v.ok}/${v.n}`)
-      .join(', ');
+    const lab = Object.entries(per).map(([k, v]) => `${k} ${v.ok}/${v.n}`).join(', ');
 
-    // kartu yang paling sering gagal, dari data mentah
     const gagal = {};
     for (const e of log) {
       if (!e.zh || e.ok) continue;
@@ -46,7 +41,6 @@ function memoriku(doc) {
     }
     const sering = Object.entries(gagal).sort((a, b) => b[1] - a[1]).slice(0, 5);
 
-    // ucapan: rata rata kecocokan dan ketepatan nada
     const sp = week.filter((e) => e.k === 'speech' && typeof e.pct === 'number');
     const avg = sp.length ? Math.round(sp.reduce((a, b) => a + b.pct, 0) / sp.length) : null;
     const nada = sp.map((e) => (e.nada ? e.nada.split('/').map(Number) : null)).filter(Boolean);
@@ -74,15 +68,70 @@ function memoriku(doc) {
 }
 
 const MAX_TOKENS = Number(process.env.CHAT_MAX_TOKENS || 900);
+const MAKS_PUTARAN = 3;
 
+const TOOLS = [
+  {
+    type: 'function',
+    function: {
+      name: 'kirim_suara',
+      description:
+        'Kirim pesan suara Mandarin ke chat. Panggil ini setiap kali Zeaa minta dikirimi suara, minta dibacakan, atau minta contoh pengucapan. Isi teks adalah SALINAN PERSIS kalimat Mandarin yang harus dibacakan, lengkap dari kata pertama sampai terakhir, tanpa dipotong dan tanpa menggabung dua kalimat.',
+      parameters: {
+        type: 'object',
+        properties: {
+          teks: { type: 'string', description: 'kalimat Mandarin lengkap yang dibacakan, contoh: 我很好，谢谢，你呢' },
+          lambat: { type: 'boolean', description: 'true kalau Zeaa minta versi lambat' },
+        },
+        required: ['teks'],
+      },
+    },
+  },
+  {
+    type: 'function',
+    function: {
+      name: 'cari_web',
+      description:
+        'Cari informasi di web. Pakai kalau Zeaa menanyakan hal faktual, berita, harga, jadwal, cuaca, aturan, visa, lowongan, atau apa pun yang jawabannya berubah dan tidak kamu ketahui pasti.',
+      parameters: {
+        type: 'object',
+        properties: { kueri: { type: 'string', description: 'kata kunci pencarian' } },
+        required: ['kueri'],
+      },
+    },
+  },
+  {
+    type: 'function',
+    function: {
+      name: 'ingat_progres',
+      description: 'Baca ulang ringkasan data belajar Zeaa (streak, kartu rapuh, hasil latihan) kalau kamu butuh menyebut angka yang benar.',
+      parameters: { type: 'object', properties: {} },
+    },
+  },
+];
 
-// Ambil frasa Mandarin yang sedang diajari. Balasan Baobei bentuknya
-// "pujian untuk frasa lama ... tantangan baru: 你叫什么名字", jadi yang benar
-// adalah kelompok hanzi PALING AKHIR, bukan semua hanzi di kalimat itu.
+// cadangan kalau model sama sekali tidak memanggil tool suara
 export function frasaTerakhir(t) {
   const semua = String(t || '').match(/[\u4e00-\u9fff][\u4e00-\u9fff，、。！？…·]*/g) || [];
   if (!semua.length) return '';
   return semua[semua.length - 1].replace(/[，、。！？…·\s]+$/, '').trim();
+}
+
+async function panggil(messages, pakaiTool = true) {
+  const r = await fetch(`${CHAT_BASE}/chat/completions`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', authorization: `Bearer ${CHAT_KEY}` },
+    body: JSON.stringify({
+      model: CHAT_MODEL,
+      messages,
+      max_tokens: MAX_TOKENS,
+      temperature: 0.6,
+      ...(pakaiTool ? { tools: TOOLS, tool_choice: 'auto' } : {}),
+    }),
+  });
+  const text = await r.text();
+  if (!r.ok) return { err: { status: r.status, detail: text.slice(0, 300) } };
+  try { return { data: JSON.parse(text) } } catch { return { data: null } }
 }
 
 export default async function handler(req, res) {
@@ -93,91 +142,94 @@ export default async function handler(req, res) {
   const b = body(req);
   if (!Array.isArray(b.messages) || !b.messages.length) return res.status(400).json({ error: 'messages kosong' });
 
-  const terakhirUser = [...b.messages].reverse().find((m) => m.role !== 'assistant');
-  const teks = String(terakhirUser?.content || '').toLowerCase();
-
-  // Zeaa minta dikirimi suara? balas sekaligus dengan audio (dibuat ElevenLabs)
-  const mintaSuara = /(kirim|bikin|buat|kasih|rekam|bacain|ucapkan|dengerin|suara|voice|vn|audio|dengar)/.test(teks)
-    && /(suara|voice|vn|audio|dengar|bacain|ucapkan|rekam)/.test(teks);
-
-  // butuh fakta dari luar? cari dulu, sama seperti agent yang punya mesin cari
-  const mintaCari = /(cari|telusuri|berita|terbaru|sekarang|hari ini|minggu ini|harga|kurs|cuaca|jadwal|resep|berapa|siapa|kapan|di mana|dimana|perbedaan|apa itu|artinya|aturan|syarat|lowongan|beasiswa|visa)/.test(teks)
-    && teks.length > 8;
-
-  let sumber = [];
-  if (mintaCari) {
-    try { sumber = await cari(teks, 4); } catch { sumber = []; }
-  }
-
   const riwayat = b.messages.slice(-20).map((m) => ({
     role: m.role === 'assistant' ? 'assistant' : 'user',
     content: String(m.content || '').slice(0, 4000),
   }));
 
-  const trimmed = sumber.length
-    ? [
-        ...riwayat,
-        {
-          role: 'system',
-          content:
-            'hasil pencarian web barusan, pakai kalau relevan. sebutkan sumbernya singkat, jangan mengarang di luar ini:\n' +
-            sumber.map((x, i) => `${i + 1}. ${x.judul} (${x.url})\n   ${x.cuplikan}`).join('\n'),
-        },
-      ]
-    : riwayat;
-
-  // memory: baca simpanan lintas device, lalu tempel sebagai konteks
   let mem = '';
-  try {
-    mem = memoriku(await kvGetAll());
-  } catch { mem = '' }
+  try { mem = memoriku(await kvGetAll()); } catch { mem = '' }
+
+  const pesan = [{ role: 'system', content: mem ? SYSTEM_PROMPT + '\n\n' + mem : SYSTEM_PROMPT }, ...riwayat];
+  const suara = [];
+  const sumber = [];
+  let reply = '';
 
   try {
-    const r = await fetch(`${CHAT_BASE}/chat/completions`, {
-      method: 'POST',
-      headers: { 'content-type': 'application/json', authorization: `Bearer ${CHAT_KEY}` },
-      body: JSON.stringify({
-        model: CHAT_MODEL,
-        messages: [{ role: 'system', content: mem ? SYSTEM_PROMPT + '\n\n' + mem : SYSTEM_PROMPT }, ...trimmed],
-        max_tokens: MAX_TOKENS,
-        temperature: 0.6,
-      }),
-    });
-    const text = await r.text();
-    if (!r.ok) return res.status(502).json({ error: 'provider error', status: r.status, detail: text.slice(0, 300) });
-    const data = JSON.parse(text);
-    let reply = (data?.choices?.[0]?.message?.content || '').trim();
-    if (!reply) return res.status(502).json({ error: 'balasan kosong', finish: data?.choices?.[0]?.finish_reason || null });
-    const marka = /\[\[VOICE\]\]/i.test(reply);
-    const sayMatch = /\[\[SAY:\s*([^\]]+?)\s*\]\]/i.exec(reply);
-    // marka SAY dipakai kalau ada, tapi isinya tetap dipangkas ke frasa terakhir
-    // supaya kalimat lama yang ikut tertulis tidak dibacakan
-    // yang menentukan adalah marka dari Baobei sendiri. server tidak menebak.
-    // cadangan hanya dipakai kalau marka benar benar tidak ada.
-    const dariMarka = sayMatch ? String(sayMatch[1]).replace(/\s+/g, ' ').trim().slice(0, 120) : '';
-    // kalimat yang benar benar diajarkan = hanzi terakhir sebelum tanda kurung pinyin
-    const diajar = (() => {
-      const m = [...reply.matchAll(/([\u4e00-\u9fff][\u4e00-\u9fff，、。！？…·]*)\s*[（(]/g)];
-      return m.length ? m[m.length - 1][1].replace(/[，、。！？…·\s]+$/, '').trim() : '';
-    })();
-    let say = dariMarka || frasaTerakhir(reply);
-    // pemeriksaan kewajaran: kalau marka cuma potongan (misal 你 dari 我很好，谢谢，你呢),
-    // pakai kalimat lengkap yang tertulis. bukan menebak, cuma membandingkan
-    if (diajar && say && diajar !== say && diajar.includes(say)) say = diajar;
-    // marka SAY: kalau frasanya sudah tertulis sebelumnya, marka dibuang saja.
-    // kalau belum (model menaruh marka di baris sendiri), frasa dimunculkan.
-    reply = reply.replace(/\[\[SAY:\s*([^\]]+?)\s*\]\]/gi, (m, p1, off, whole) => {
-      const frasa = String(p1).trim();
-      return whole.slice(0, off).includes(frasa) ? '' : frasa;
-    }).replace(/\[\[VOICE\]\]/gi, '').replace(/[ \t]{2,}/g, ' ').trim();
-    // marka yang berdiri sendiri di baris baru meninggalkan baris dobel, buang
-    const baris = reply.split('\n').map((x) => x.trim()).filter(Boolean);
-    const sudah = new Set();
-    reply = baris
-      .filter((x) => (sudah.has(x) ? false : (sudah.add(x), true)))
-      .join('\n')
+    for (let putaran = 0; putaran < MAKS_PUTARAN; putaran++) {
+      const { data, err } = await panggil(pesan, true);
+      if (err) return res.status(502).json({ error: 'provider error', ...err });
+      const m = data?.choices?.[0]?.message;
+      if (!m) break;
+
+      const calls = Array.isArray(m.tool_calls) ? m.tool_calls : [];
+      if (!calls.length) { reply = String(m.content || '').trim(); break; }
+
+      pesan.push({ role: 'assistant', content: m.content || '', tool_calls: calls });
+      for (const tc of calls) {
+        const nama = tc.function?.name || '';
+        let args = {};
+        try { args = JSON.parse(tc.function?.arguments || '{}') } catch { args = {} }
+        let hasil = { ok: false, error: 'tool tidak dikenal' };
+
+        if (nama === 'kirim_suara') {
+          const t = String(args.teks || '').replace(/\s+/g, ' ').trim().slice(0, 120);
+          if (t) {
+            suara.push({ teks: t, lambat: !!args.lambat });
+            hasil = { ok: true, dikirim: t, catatan: 'audio akan diputar di chat setelah balasanmu. jangan menulis ulang isinya sebagai perintah baca.' };
+          } else {
+            hasil = { ok: false, error: 'teks kosong' };
+          }
+        } else if (nama === 'cari_web') {
+          const k = String(args.kueri || '').trim().slice(0, 160);
+          try {
+            const h = await cari(k, 4);
+            sumber.push(...h);
+            hasil = { ok: true, kueri: k, hasil: h.map((x) => ({ judul: x.judul, url: x.url, cuplikan: x.cuplikan })) };
+          } catch (e) {
+            hasil = { ok: false, error: String(e).slice(0, 120) };
+          }
+        } else if (nama === 'ingat_progres') {
+          hasil = { ok: true, ringkasan: mem || 'belum ada data' };
+        }
+
+        pesan.push({ role: 'tool', tool_call_id: tc.id, content: JSON.stringify(hasil) });
+      }
+    }
+
+    if (!reply) {
+      const { data } = await panggil([...pesan, { role: 'system', content: 'Sekarang balas Zeaa dengan teks biasa, tanpa memanggil tool lagi.' }], false);
+      reply = String(data?.choices?.[0]?.message?.content || '').trim();
+    }
+    if (!reply) return res.status(502).json({ error: 'balasan kosong' });
+
+    reply = reply
+      .replace(/\[\[SAY:\s*([^\]]+?)\s*\]\]/gi, (m, p1, off, whole) => (whole.slice(0, off).includes(String(p1).trim()) ? '' : String(p1).trim()))
+      .replace(/\[\[VOICE\]\]/gi, '')
+      .replace(/[ \t]{2,}/g, ' ')
       .trim();
-    return res.status(200).json({ reply, say, voice: marka || mintaSuara, sumber: sumber.map(({ judul, url }) => ({ judul, url })) });
+
+    const uniq = [];
+    const sudah = new Set();
+    for (const s of suara) if (!sudah.has(s.teks)) { sudah.add(s.teks); uniq.push(s) }
+
+    const sum = [];
+    const urlSudah = new Set();
+    for (const s of sumber) if (!urlSudah.has(s.url)) { urlSudah.add(s.url); sum.push({ judul: s.judul, url: s.url }) }
+
+    if (!uniq.length) {
+      const tanyaSuara = /(suara|voice|vn|bacain|ucapkan|dengerin)/i.test(String(riwayat[riwayat.length - 1]?.content || ''));
+      const cadangan = frasaTerakhir(reply);
+      if (tanyaSuara && cadangan) uniq.push({ teks: cadangan, lambat: false });
+    }
+
+    return res.status(200).json({
+      reply,
+      suara: uniq,
+      say: uniq[0]?.teks || '',
+      voice: uniq.length > 0,
+      sumber: sum.slice(0, 5),
+    });
   } catch (e) {
     return res.status(502).json({ error: 'chat gagal', detail: String(e).slice(0, 200) });
   }

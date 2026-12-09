@@ -132,7 +132,8 @@ function Tutor() {
       // Zeaa minta suara: Baobei kirim pesan suara sekalian, dibuat lewat ElevenLabs
       if (res.voice && res.reply) {
         try {
-          const blob = await ttsBlob(res.say || res.reply)
+          const s0 = (res.suara && res.suara[0]) || null
+          const blob = await ttsBlob((s0 && s0.teks) || res.say || res.reply, !!(s0 && s0.lambat))
           if (blob) msg.audio = URL.createObjectURL(blob)
         } catch {}
       }
